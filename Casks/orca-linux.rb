@@ -4,9 +4,9 @@ cask "orca-linux" do
   # x86_64 `arch` is nil and interpolates away.
   arch arm: "-arm64"
 
-  version "1.4.281"
-  sha256 arm64_linux:  "30f6e511f7373fbc618baef1365655ad871f9ad841a2f6a88200aa38d0c48c6e",
-         x86_64_linux: "4cf748cb5b360a1f532845ad88fcf54a99045274ae994fc4d914b73a98b9d893"
+  version "1.4.282"
+  sha256 arm64_linux:  "f3d62b60e2730b9f51573858ab0cb169ae65b4eb5cdf40aa6d2fb5276785f49e",
+         x86_64_linux: "fa7ce912f6da0e2bc091e5eef7269914de2c093345586b70079b0dbabbf388d0"
 
   url "https://github.com/stablyai/orca/releases/download/v#{version}/orca-linux#{arch}.AppImage"
   name "Orca"
