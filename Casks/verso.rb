@@ -153,8 +153,6 @@ cask "verso" do
     EOS
   end
 
-  conflicts_with cask: "verso@beta"
-
   name "Verso for Immich"
   desc "Gallery, drive and tray for an Immich photo library (unofficial)"
   homepage "https://jakob.hviid.phd/verso/"
@@ -163,4 +161,6 @@ cask "verso" do
     url "https://github.com/jakobhviid/verso"
     strategy :github_latest
   end
+
+  conflicts_with cask: "verso@beta"
 end
