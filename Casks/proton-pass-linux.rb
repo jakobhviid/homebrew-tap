@@ -1,6 +1,6 @@
 cask "proton-pass-linux" do
-  version "1.44.1"
-  sha256 "74ab78dc698701e45979696f58ca0e2688558fe87cf6330d0579dd55a20f5396"
+  version "1.45.0"
+  sha256 "52f2212c7019f1c0be8f02095a209b1c52fab52c110c695681f3bfffc968a762"
 
   # Why the release suffix is literal: Proton's Pass URL carries an RPM release
   # number ("-1") that can move independently of the version, so it is not
