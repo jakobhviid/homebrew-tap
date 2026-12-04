@@ -2,8 +2,8 @@ cask "verso@beta" do
   # Why one cask for both systems: `brew install --cask jakobhviid/tap/verso` is the one command on either. Each part
   # has a version of its own, as a release carries the Mac only when it was built for it.
   on_macos do
-    version "1.2.0-beta.7"
-    sha256 "c852a3cda6fea89ffb0412e905f616a932392df6460041fa374d9c03ee50e702"
+    version "1.2.0-beta.8"
+    sha256 "a439839bca660532e26ff250f206ecaae10995ce05c1c75748b267d1bcbbdf7e"
 
     # The notarized universal app, one disk image for Apple silicon and Intel.
     url "https://github.com/jakobhviid/verso/releases/download/v#{version}/verso-#{version}.dmg"
@@ -23,8 +23,8 @@ cask "verso@beta" do
     EOS
   end
   on_linux do
-    version "1.2.0-beta.7"
-    sha256 "d95840cb34ed2d2ff423045154016d675d0ef2d870a151a32686615e2c14dbbc"
+    version "1.2.0-beta.8"
+    sha256 "3689cddd0821c58c22bcfacf274bdd35edd0020a7a4f4b2688c45cab8f0656bc"
 
     url "https://github.com/jakobhviid/verso/releases/download/v#{version}/verso-x86_64.tar.gz"
 
