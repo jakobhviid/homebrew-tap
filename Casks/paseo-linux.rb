@@ -1,6 +1,6 @@
 cask "paseo-linux" do
-  version "0.19.1"
-  sha256 "8a2d193924d93a1638d74e8ef1e438c1111ed4b6f10c05fd4ed542e0bc1d7948"
+  version "0.19.2"
+  sha256 "43c64b2bcca96ef773182c00daff113aeeadea66608dff9c9b927ad9482c1f27"
 
   # Why the filename carries no version: upstream names the Linux AppImage after
   # the architecture only, so the release tag is the sole thing that moves. The
