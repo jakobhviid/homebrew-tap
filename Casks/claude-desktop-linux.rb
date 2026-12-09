@@ -4,8 +4,8 @@ cask "claude-desktop-linux" do
   # URL needs both — a repackaging fix ships a new 3.2.x against the same Claude
   # build. Homebrew's composite version keeps the pair in one stanza: `csv.first`
   # is Claude's, `csv.second` is the packaging's.
-  version "18.35363.2,3.3.22"
-  sha256 "13566692ffc104ba661692fd2de91e0c8311eab337a077c31da41c786c1fb31f"
+  version "18.35363.2,3.3.23"
+  sha256 "ebc184de63d00db4dbed8b4e455e76e0b8e13a381ec3884025bf997c163a6796"
 
   # The `+` in the tag `v3.2.4+claude1.49585.0` is percent-encoded, matching the
   # asset URL GitHub itself serves; an unencoded `+` is a different path.
