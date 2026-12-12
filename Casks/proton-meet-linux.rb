@@ -1,6 +1,6 @@
 cask "proton-meet-linux" do
-  version "1.0.14"
-  sha256 "c6146ed2669c8e247c911f1b37810ffc95ca90eaaaa09e381e7475be8e756fcf"
+  version "1.0.15"
+  sha256 "8953eaf7bdb93448b2f66fc3f1f487a6ac2775261b3564967b98b8f9b04f29a0"
 
   url "https://proton.me/download/meet/linux/#{version}/ProtonMeet-desktop.rpm"
   name "Proton Meet"
