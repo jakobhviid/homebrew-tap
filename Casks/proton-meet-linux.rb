@@ -69,6 +69,16 @@ cask "proton-meet-linux" do
     inreplace "usr/share/applications/proton-meet.desktop",
               /^Exec=.*$/,
               "Exec={{HOMEBREW_PREFIX}}/bin/proton-meet %U"
+
+    # Why: 1.0.15 ships `StartupWMClass=Proton Meet` twice in [Desktop Entry],
+    # which desktop-file-validate rejects as a duplicate key — the same slip
+    # Proton Pass 1.45.0 made. Keep the first and drop the second.
+    # `audit_result: false` makes this a no-op once upstream fixes the file —
+    # `inreplace` raises on an absent pattern.
+    inreplace "usr/share/applications/proton-meet.desktop",
+              /^(StartupWMClass=.*\n(?:.*\n)*?)StartupWMClass=.*$\n?/,
+              "\\1",
+              audit_result: false
   end
 
   # Why: without a database refresh the launcher only appears after the next
