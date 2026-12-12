@@ -1,17 +1,20 @@
 name: Test RPM-payload casks on Linux
 
-# Why a second workflow rather than more steps in test-cask.yml: that one's
-# matrix covers both architectures, and none of these vendors publishes an arm64
-# Linux build these casks can use — they declare `depends_on arch: :x86_64`, so
-# an arm64 job could only assert that installing refuses. audit-casks.yml audits
-# and style-checks every cask in the tap, including these; what is here is the
-# install and the integration each RPM-payload cask claims.
+# Why a second workflow rather than more steps in test-cask.yml: that one is
+# orca's AppImage suite, and these casks share an RPM payload's shape instead —
+# extracted with rpm2cpio, a /usr/bin launcher, a desktop entry to rewrite. Most
+# of these vendors publish no arm64 Linux build, so those casks declare
+# `depends_on arch: :x86_64` and run on x86_64 only; a cask whose vendor ships
+# both lists both runners below. audit-casks.yml audits and style-checks every
+# cask in the tap, including these; what is here is the install and the
+# integration each RPM-payload cask claims.
 on:
   push:
     branches: [main]
     paths:
       - "Casks/proton-*-linux.rb"
       - "Casks/claude-desktop-linux.rb"
+      - "Casks/nextcloud-office-linux.rb"
       - ".github/workflows/test-rpm-casks.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
@@ -19,6 +22,7 @@ on:
     paths:
       - "Casks/proton-*-linux.rb"
       - "Casks/claude-desktop-linux.rb"
+      - "Casks/nextcloud-office-linux.rb"
       - ".github/workflows/test-rpm-casks.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
@@ -80,6 +84,20 @@ jobs:
           # normalised: %U takes a list of URLs, %u a single one.
           #
           # `launcher_log` and `extra_zap` are empty for a cask that has neither.
+          #
+          # `unrewritten` matters only to a `script` launcher: a pattern for a
+          # payload path the cask must have rewritten into the Caskroom. It is
+          # anchored on the character before the path (a quote, or `=` for a
+          # bare assignment), because the rewritten path ends in the very path
+          # it replaced, so an unanchored pattern flags a correct launcher.
+          #
+          # `wm_class` is the window class the entry's StartupWMClass must name,
+          # checked against the running window. Empty skips the check.
+          #
+          # `runners` defaults to x86_64 alone, which is all most of these
+          # vendors build. Each runner becomes its own job, with the token
+          # still first in the job name, which is what finish.py attributes a
+          # failure by.
           CASKS = [
               {
                   "token": "proton-mail-linux",
@@ -94,6 +112,8 @@ jobs:
                   "exec_arg": "%U",
                   "launcher_log": "",
                   "extra_zap": "",
+                  "unrewritten": "",
+                  "wm_class": "",
               },
               {
                   "token": "proton-meet-linux",
@@ -105,6 +125,8 @@ jobs:
                   "exec_arg": "%U",
                   "launcher_log": "",
                   "extra_zap": "",
+                  "unrewritten": "",
+                  "wm_class": "",
               },
               {
                   "token": "proton-pass-linux",
@@ -116,6 +138,8 @@ jobs:
                   "exec_arg": "%U",
                   "launcher_log": "",
                   "extra_zap": "",
+                  "unrewritten": "",
+                  "wm_class": "",
               },
               {
                   "token": "claude-desktop-linux",
@@ -133,6 +157,33 @@ jobs:
                   # there.
                   "launcher_log": ".cache/claude-desktop-debian/launcher.log",
                   "extra_zap": ".cache/claude-desktop-debian",
+                  # Upstream quotes every one of these assignments.
+                  "unrewritten": '"/usr/(lib|bin)/claude-desktop-unofficial',
+                  "wm_class": "",
+              },
+              {
+                  "token": "nextcloud-office-linux",
+                  "pkg": "nextcloud-office-nextcloudoffice",
+                  # Not upstream's 256px PNG as shipped: its artwork sits in a
+                  # macOS-style margin, so the cask crops it and installs the
+                  # result at 256px. `icon_px` pins that.
+                  "icon": ".local/share/icons/hicolor/256x256/apps/nextcloud-office-nextcloudoffice.png",
+                  "icon_px": "256",
+                  # The build keeps Euro-Office's application name for its state.
+                  "userdata": "euro-office",
+                  "launcher": "script",
+                  "exec_arg": "%U",
+                  "launcher_log": "",
+                  "extra_zap": ".local/share/euro-office",
+                  # Upstream's launcher assigns APP_PATH bare and SOURCE_DIR in
+                  # quotes, so either character can precede an unrewritten path.
+                  "unrewritten": '[="]/opt/nextcloud-office/nextcloudoffice',
+                  # The window keeps Euro-Office's name too, and the cask points
+                  # StartupWMClass at it, so an upstream rename of either side
+                  # fails here.
+                  "wm_class": "Euro-Office",
+                  # Nextcloud builds both architectures.
+                  "runners": ["ubuntu-latest", "ubuntu-24.04-arm"],
               },
           ]
 
@@ -145,8 +196,13 @@ jobs:
           if unknown:
               print(f"::error::not an RPM-payload cask: {' '.join(unknown)}")
               sys.exit(1)
-          include = [c for c in CASKS if not wanted or c["token"] in wanted]
-          print("testing:", " ".join(c["token"] for c in include))
+          include = [
+              {**{k: v for k, v in c.items() if k != "runners"}, "runner": runner}
+              for c in CASKS
+              if not wanted or c["token"] in wanted
+              for runner in c.get("runners", ["ubuntu-latest"])
+          ]
+          print("testing:", " ".join(f"{c['token']}@{c['runner']}" for c in include))
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"include={json.dumps(include)}\n")
           PY
@@ -157,7 +213,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.select.outputs.include) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     env:
       # Why: an auto-update fetches and hard-resets the tap from GitHub, which
       # would silently replace the commit under test with whatever is on main.
@@ -177,11 +233,18 @@ jobs:
                      libatk1.0-0t64 libatk1.0-0 libatk-bridge2.0-0t64 libatk-bridge2.0-0 \
                      libatspi2.0-0t64 libatspi2.0-0 libcups2t64 libcups2 libgbm1 \
                      libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
-                     libxtst6 libxss1 libnotify4 libudev1 libsecret-1-0; do
+                     libxtst6 libxss1 libnotify4 libudev1 libsecret-1-0 \
+                     libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+                     libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libegl1 libopengl0 \
+                     libpulse0 libwayland-cursor0 libwayland-egl1; do
             if apt-cache show "$pkg" >/dev/null 2>&1; then
               sudo apt-get install -y --no-install-recommends "$pkg" || true
             fi
           done
+          # The second half of that list is for Nextcloud Office, which bundles
+          # its own Qt but not the system libraries Qt's X11 plugin loads
+          # (xcb-cursor and friends) or the EGL, OpenGL and PulseAudio libraries
+          # its binaries link. Without them it stops before opening a window.
 
       # Why rpm and cpio explicitly: the preflight extracts the payload with
       # `rpm2cpio | cpio`, which is present on any rpm-based distro but not on
@@ -204,6 +267,9 @@ jobs:
         run: brew install --cask "jakobhviid/tap/${{ matrix.token }}"
 
       - name: Verify the launcher binary resolves through Homebrew
+        env:
+          # Through env, not pasted into the script: the pattern carries quotes.
+          UNREWRITTEN: ${{ matrix.unrewritten }}
         run: |
           set -x
           command -v "${{ matrix.pkg }}"
@@ -217,32 +283,35 @@ jobs:
               file "$target" | grep -q ELF
               ;;
             script)
-              # The RPM ships a launcher script instead: it sources its shared
-              # library and execs the Electron binary, both by absolute path,
-              # which the cask rewrites into the Caskroom. A surviving /usr path
-              # is a launcher reaching for a file only the system package
-              # provides.
+              # The RPM ships a launcher script instead: it finds the app's
+              # libraries and binary by absolute path (/usr/lib for claude's,
+              # /opt for Nextcloud Office's), which the cask rewrites into the
+              # Caskroom. A surviving payload path is a launcher reaching for a
+              # file only the system package provides.
               #
-              # The leading quote is what makes the match precise: the rewritten
-              # path ends in the very /usr path it replaced, so an unanchored
-              # grep flags a launcher that is in fact correct. Upstream quotes
-              # every one of these assignments, so the quote is the reliable
-              # marker of a path that is still bare.
+              # `unrewritten` anchors on the character before the path, which is
+              # what makes the match precise: the rewritten path ends in the very
+              # path it replaced, so an unanchored grep flags a launcher that is
+              # in fact correct. An empty one matches every line, so a script
+              # cask that forgets to set it fails here rather than passing.
               #
               # Spelled out rather than as `! grep`, because bash exempts a
               # `!`-inverted command from errexit and a mid-script one would only
               # print.
-              if grep -qE '"/usr/(lib|bin)/${{ matrix.pkg }}' "$target"; then
-                echo "::error::$target still names an unrewritten /usr path"
-                grep -nE '"/usr/(lib|bin)/${{ matrix.pkg }}' "$target"
+              if grep -qE "$UNREWRITTEN" "$target"; then
+                echo "::error::$target still names an unrewritten payload path"
+                grep -nE "$UNREWRITTEN" "$target"
                 exit 1
               fi
               # And the rewrite has to have gone somewhere: a launcher naming
-              # neither /usr nor the Caskroom would satisfy the check above.
+              # neither the payload path nor the Caskroom would satisfy the
+              # check above.
               grep -q "/Caskroom/${{ matrix.token }}/" "$target"
-              # The script answers --version only after sourcing that library, so
-              # this exits non-zero if the rewrite landed on a path that is not
-              # there.
+              # Each of these launchers answers --version only after setting up
+              # its libraries from the rewritten paths (claude's sources its
+              # shared script; Nextcloud Office's LD_PRELOADs libcef.so and asks
+              # the app, which prints its version on stderr and exits), so this
+              # exits non-zero if the rewrite landed on a path that is not there.
               "${{ matrix.pkg }}" --version
               ;;
           esac
@@ -307,8 +376,11 @@ jobs:
 
       - name: Smoke-test the GUI under a virtual display
         timeout-minutes: 6
+        env:
+          WM_CLASS: ${{ matrix.wm_class }}
         run: |
-          sudo apt-get install -y --no-install-recommends xvfb
+          # x11-utils for xwininfo, which reads the window classes below.
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils
           # Why not xvfb-run: it waits on every process still holding the
           # display, and Electron's zygote/gpu children outlive a SIGTERM to the
           # parent. Own the server and do the killing.
@@ -324,8 +396,14 @@ jobs:
             sleep 1
             kill -0 "$app_pid" 2>/dev/null || { alive=0; break; }
           done
+          # Read while the windows still exist; checked below.
+          xwininfo -root -tree >/tmp/windows.txt 2>&1 || true
 
           pkill -9 -f "${{ matrix.pkg }}" 2>/dev/null || true
+          # Why also by Caskroom path: a launcher that execs a binary under
+          # another name (Nextcloud Office's DesktopEditors and its helpers)
+          # leaves processes the name above does not match.
+          pkill -9 -f "/Caskroom/${{ matrix.token }}/" 2>/dev/null || true
           pkill -9 -f chrome_crashpad_handler 2>/dev/null || true
           kill -9 "$xvfb_pid" 2>/dev/null || true
 
@@ -352,6 +430,26 @@ jobs:
           fi
           echo "${{ matrix.pkg }} stayed up for 30s with no sandbox error"
 
+          # Why: StartupWMClass is how the shell ties a window to its launcher,
+          # and where a cask rewrites it to match what the window really calls
+          # itself, only a running window can say whether that still holds.
+          # xwininfo prints each window's WM_CLASS as ("instance" "class").
+          if [ -n "$WM_CLASS" ]; then
+            entry="$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+            # sed rather than head: under pipefail, head closing the pipe early
+            # can fail the step on a SIGPIPE to sort.
+            grep -F '("' /tmp/windows.txt | sed 's/^ *//' | sort -u | sed -n '1,20p'
+            if ! grep -qF " \"$WM_CLASS\")" /tmp/windows.txt; then
+              echo "::error::no window has WM_CLASS class $WM_CLASS; the cask's StartupWMClass rewrite is stale"
+              exit 1
+            fi
+            if ! grep -qx "StartupWMClass=$WM_CLASS" "$entry"; then
+              echo "::error::$entry does not declare StartupWMClass=$WM_CLASS"
+              exit 1
+            fi
+            echo "window class $WM_CLASS matches the entry's StartupWMClass"
+          fi
+
       - name: Verify the data directories the zap stanza targets
         run: |
           set -x
@@ -360,7 +458,8 @@ jobs:
           # stanza depends on the exact spelling. Mail's and Claude's were
           # observed directly; Meet's and Pass's were inferred from the same
           # convention, so this is where that inference is checked instead of
-          # trusted.
+          # trusted. Nextcloud Office is Qt, not Electron, and was observed
+          # writing under Euro-Office's name instead of its own.
           test -d "$HOME/.config/${{ matrix.userdata }}"
           # A launcher that keeps its log and config backups outside userData:
           # the zap has to reach that directory too.

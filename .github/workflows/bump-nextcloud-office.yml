@@ -1,0 +1,64 @@
+name: Bump nextcloud-office-linux
+
+# Why: Nextcloud ships a Nextcloud Office patch release every few weeks, and
+# the Linux build has no updater of its own, so without this a pinned cask
+# would leave users on an old editor. This bumps it unattended, and
+# lands the commit on main only after the RPM-payload suite has passed against
+# that exact commit on both architectures, so an upstream change that breaks the
+# cask leaves main alone and shows up as a failed run instead.
+on:
+  schedule:
+    # Upstream's Linux packages land around 01:00 UTC. 06:45 clears that and
+    # sits between the Proton (06:30) and claude (07:17) bumps, which would
+    # otherwise contend for the same runners and API budget.
+    - cron: "45 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-nextcloud-office
+  cancel-in-progress: false
+
+# The shape every bump shares: _propose moves each cask on its own and pushes
+# what moved to a scratch branch; the suite below tests that commit; _finish
+# lands each cask that passed onto main and keeps one issue per broken cask.
+jobs:
+  propose:
+    uses: ./.github/workflows/_propose.yml
+    permissions:
+      contents: write
+    with:
+      kind: github
+      tokens: >-
+        nextcloud-office-linux
+      candidate: auto/bump-nextcloud-office-linux
+
+  validate:
+    needs: propose
+    if: needs.propose.outputs.moved != ''
+    uses: ./.github/workflows/test-rpm-casks.yml
+    with:
+      ref: ${{ needs.propose.outputs.sha }}
+      # Only the casks that moved: the others are on main as they are.
+      tokens: ${{ needs.propose.outputs.moved }}
+
+  finish:
+    needs: [propose, validate]
+    if: always()
+    uses: ./.github/workflows/_finish.yml
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    with:
+      pipeline: nextcloud-office-linux
+      tokens: >-
+        nextcloud-office-linux
+      candidate: auto/bump-nextcloud-office-linux
+      sha: ${{ needs.propose.outputs.sha }}
+      moved: ${{ needs.propose.outputs.moved }}
+      broken: ${{ needs.propose.outputs.broken }}
+      propose-result: ${{ needs.propose.result }}
+      validate-result: ${{ needs.validate.result }}
