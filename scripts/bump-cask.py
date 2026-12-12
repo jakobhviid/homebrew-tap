@@ -35,13 +35,31 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# cask stem -> (GitHub repo, {cask sha256 key: release asset name}).
+
+def release_build(tag: str) -> str:
+    """Nextcloud's `9.3.8` is build 0 of 9.3.8, and `9.3.9-1` build 1 of 9.3.9: `9.3.8,0`, `9.3.9,1`.
+
+    The build is in every asset name and download path, but the tag leaves it out
+    when it is 0. Anything else (a `-hotfix.1` suffix is published only as a
+    prerelease) is refused rather than guessed at.
+    """
+    match = re.fullmatch(r"(\d+(?:\.\d+)+)(?:-(\d+))?", tag)
+    if not match:
+        sys.exit(f"error: release tag {tag!r} is not <version> or <version>-<build>")
+    return f"{match[1]},{match[2] or 0}"
+
+
+# cask stem -> (GitHub repo, {cask sha256 key: release asset name}[, tag -> cask version]).
 #
 # The asset map is keyed by the cask's own sha256 key so the rewrite can find the
 # line it belongs to. An asset name may carry `{version}`, filled with the new
-# version. `None` means the cask carries a single bare `sha256 "..."`,
-# which is what a one-architecture cask has to use — arch-keying it would leave
-# `brew audit` on the other architecture with no hash at all.
+# version, or `{csv[0]}`, `{csv[1]}` for the parts of a comma-separated one.
+# `None` means the cask carries a single bare `sha256 "..."`, which is what a
+# one-architecture cask has to use — arch-keying it would leave `brew audit` on
+# the other architecture with no hash at all.
+#
+# The optional third element turns the release tag, `v` stripped, into the
+# cask's `version`; without it the two are the same.
 CASKS = {
     "orca-linux": (
         "stablyai/orca",
@@ -66,6 +84,18 @@ CASKS = {
             "intel": "immich-mount-{version}.dmg",
             "x86_64_linux": "immich-mount-app-x86_64.tar.gz",
         },
+    ),
+    "nextcloud-office-linux": (
+        "nextcloud-releases/Office-DesktopEditors",
+        # The cask downloads these from download.nextcloud.com, whose path has
+        # the same shape for every build; the release carries the same bytes,
+        # and its digests are what spare this script a 330 MB download per
+        # architecture. A mismatch would fail the install test, not land.
+        {
+            "arm64_linux": "nextcloud-office-nextcloudoffice-{csv[0]}-{csv[1]}.aarch64.rpm",
+            "x86_64_linux": "nextcloud-office-nextcloudoffice-{csv[0]}-{csv[1]}.x86_64.rpm",
+        },
+        release_build,
     ),
 }
 
@@ -99,18 +129,18 @@ def get(url: str) -> bytes:
 
 
 def latest_release(repo: str) -> tuple[str, dict[str, str | None]]:
-    """The newest release's version, and its assets by name with the sha256 GitHub reports (None where it has none)."""
+    """The newest release's tag, and its assets by name with the sha256 GitHub reports (None where it has none)."""
     release = json.loads(get(f"https://api.github.com/repos/{repo}/releases/latest"))
     digests = {}
     for asset in release.get("assets", []):
         digest = asset.get("digest") or ""
         digests[asset["name"]] = digest.removeprefix("sha256:") if digest.startswith("sha256:") else None
-    return release["tag_name"].lstrip("v"), digests
+    return release["tag_name"], digests
 
 
-def asset_sha256(repo: str, version: str, asset: str) -> str:
+def asset_sha256(repo: str, tag: str, asset: str) -> str:
     """Stream the asset through sha256 without keeping 150 MB around."""
-    url = f"https://github.com/{repo}/releases/download/v{version}/{asset}"
+    url = f"https://github.com/{repo}/releases/download/{tag}/{asset}"
     request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
     digest = hashlib.sha256()
     with urllib.request.urlopen(request, timeout=600) as response:
@@ -128,7 +158,8 @@ def main() -> None:
     cask = Path(args[0])
     if cask.stem not in CASKS:
         sys.exit(f"error: {cask.stem} is not a GitHub-released cask this script knows")
-    repo, assets = CASKS[cask.stem]
+    repo, assets, *mapping = CASKS[cask.stem]
+    to_version = mapping[0] if mapping else (lambda tag: tag)
 
     src = cask.read_text(encoding="utf-8")
 
@@ -137,8 +168,9 @@ def main() -> None:
         sys.exit(f"error: no top-level `version` stanza in {cask}")
     current = match.group("version")
 
-    latest, published = latest_release(repo)
-    names = {key: asset.format(version=latest) for key, asset in assets.items()}
+    tag, published = latest_release(repo)
+    latest = to_version(tag.removeprefix("v"))
+    names = {key: asset.format(version=latest, csv=latest.split(",")) for key, asset in assets.items()}
     missing = sorted({name for name in names.values() if name not in published})
     if missing:
         print(f"{cask.stem} stays at {current}: release {latest} lacks {', '.join(missing)}.", file=sys.stderr)
@@ -160,7 +192,7 @@ def main() -> None:
     shas = {}
     for key, name in names.items():
         if name not in by_name:
-            by_name[name] = published[name] or asset_sha256(repo, latest, name)
+            by_name[name] = published[name] or asset_sha256(repo, tag, name)
         shas[key] = by_name[name]
 
     src = VERSION_RE.sub(lambda m: f"{m['pre']}{latest}{m['post']}", src, count=1)
