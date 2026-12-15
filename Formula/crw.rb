@@ -3,7 +3,7 @@
 class Crw < Formula
   desc "Turn URLs into clean markdown or JSON — scrape, crawl, search, MCP server"
   homepage "https://github.com/us/crw"
-  version "0.56.0"
+  version "0.56.2"
   # Upstream declares the deprecated bare "AGPL-3.0" and ships AGPLv3 with no
   # "or later" clause, which is SPDX "AGPL-3.0-only".
   license "AGPL-3.0-only"
@@ -13,29 +13,29 @@ class Crw < Formula
   # macOS and other arches fall back to upstream's url below; macOS always has
   # clang via the required Command Line Tools, so no bottle is needed.
   bottle do
-    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/crw-0.56.0"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "f34eb649b0bbaf35ac138a87b5d098581146c35481d8ed7bf57bd3238d4b35de"
+    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/crw-0.56.2"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "dd231c80d47cc6e679f0141c2e12f3d49c8a0836e6e28460191461c04135f3f5"
   end
 
   on_macos do
     on_arm do
-      url "https://github.com/us/crw/releases/download/v0.56.0/crw-darwin-arm64.tar.gz"
-      sha256 "cb32dd9e3b90ebfd126fecbd6c3aa37f44bd127261e3810c1f610e6e41ca4eec"
+      url "https://github.com/us/crw/releases/download/v0.56.2/crw-darwin-arm64.tar.gz"
+      sha256 "6e1c261b1320897391cae6e231fcf8c7fc45fc3ee5059486303223c2c5eb154a"
     end
     on_intel do
-      url "https://github.com/us/crw/releases/download/v0.56.0/crw-darwin-x64.tar.gz"
-      sha256 "97b429403127546566375e13c094a9b73a3e745bacd2dfa5d54633552c6def23"
+      url "https://github.com/us/crw/releases/download/v0.56.2/crw-darwin-x64.tar.gz"
+      sha256 "6bc5a30bd4ec0a7b41be68365369441b2b20aace89c1bd051155e27c4a3cf050"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/us/crw/releases/download/v0.56.0/crw-linux-arm64.tar.gz"
-      sha256 "d0e702542938a5d96abce76c5ec1aa27dc020ba1ecada23e42ec21c0b076a4b3"
+      url "https://github.com/us/crw/releases/download/v0.56.2/crw-linux-arm64.tar.gz"
+      sha256 "ef4ef19b8945910ae8f1613da056847bcab2302c4908124191ba0d210bc57d2b"
     end
     on_intel do
-      url "https://github.com/us/crw/releases/download/v0.56.0/crw-linux-x64.tar.gz"
-      sha256 "ff214eeb40d2d6aecd2560c90eac45c8ab0fde15c2fdb475e75a060595da1105"
+      url "https://github.com/us/crw/releases/download/v0.56.2/crw-linux-x64.tar.gz"
+      sha256 "5137353c992e10296992f2f17f0279177d72457202c1e54c2542754bef990c85"
     end
   end
 
