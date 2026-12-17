@@ -23,8 +23,8 @@ cask "verso@beta" do
     EOS
   end
   on_linux do
-    version "1.3.0-beta.2"
-    sha256 "9a2bd2d2ccd7035491175ec7210d4f16f0340c51a0e6387ea2587ceab843cf82"
+    version "1.3.0-beta.3"
+    sha256 "4f78d26a6db126f7d2ca156852800a5ec01a0b0f2e022b582c52d944a6a8ae34"
 
     url "https://github.com/jakobhviid/verso/releases/download/v#{version}/verso-x86_64.tar.gz"
 
