@@ -5,9 +5,9 @@ cask "nextcloud-office-linux" do
   # separately, and both name the download directory and the file, so a patch
   # build ships as 9.3.9/1 against the same release. This is the shape the
   # official macOS `nextcloud-office` cask uses, so the two stay comparable.
-  version "9.3.8,0"
-  sha256 arm64_linux:  "99c5005b09b467cec4b721e124860c180c86a3a131ae30e84821a39e680fa28e",
-         x86_64_linux: "47f2ba8b47dad54577dbf15d2898f3c7d6bf2aeb1346e283bb4d1bc6b602468c"
+  version "9.3.9,0"
+  sha256 arm64_linux:  "a050735f006c4e816080502da9a0157c16d168353b41cd91ee747aa05a3d0427",
+         x86_64_linux: "94acd2fe395786e41ad2e2c58e495c690332587083db24530d391bd935f8a3bd"
 
   # Why download.nextcloud.com and not the GitHub release: its path has the
   # same shape for every build (<release>/<build>/), while the release tag drops
