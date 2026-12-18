@@ -2,9 +2,8 @@ cask "vox-nubis@beta" do
   # Why a part for Linux alone: Vox Nubis is released for Linux first. The Mac's disk image comes as an on_macos part
   # with a version of its own, as Verso's cask has, since a release carries the Mac only when it was built for it.
   on_linux do
-    version "0.1.0-beta.1"
-    # Placeholder until v0.1.0-beta.1 is published: its release sets the tarball's sha256 here.
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    version "0.1.0-beta.2"
+    sha256 "1294aa251597a23c9404c2660baa23f3af99f6d679ea1c98b6e8837df497a902"
 
     url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-x86_64.tar.gz"
 
