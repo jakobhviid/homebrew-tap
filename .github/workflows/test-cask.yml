@@ -131,8 +131,10 @@ jobs:
           grep -qx "Exec=$(brew --prefix)/bin/orca-ide %U" "$desktop"
           grep -qx "Categories=Development;IDE;" "$desktop"
           # StartupWMClass is what lets the shell group Orca's windows under the icon.
-          grep -qx "StartupWMClass=orca" "$desktop"
-          # The URL handler and markdown association must survive the rewrite.
+          # Since 1.4.308 upstream sets desktopName with syncDesktopName, so the
+          # X11 WM_CLASS and Wayland app_id are both orca-ide (stablyai/orca#64034).
+          grep -qx "StartupWMClass=orca-ide" "$desktop"
+          # The URL handler must survive the rewrite.
           grep -q "x-scheme-handler/orca" "$desktop"
           # brew owns the version, so the AppImage stamp must be gone.
           ! grep -q "X-AppImage-Version" "$desktop"

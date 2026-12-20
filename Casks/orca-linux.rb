@@ -108,7 +108,7 @@ cask "orca-linux" do
 
     # Why: `Exec=AppRun %U` only resolves inside a mounted AppImage. Point it at
     # the Homebrew bin symlink so the entry survives version bumps, and keep %U
-    # so the x-scheme-handler/orca and text/markdown handlers still get their arg.
+    # so the x-scheme-handler/orca handler still gets its arg.
     # No `audit_result: false` here, unlike the two below: a .desktop with no
     # Exec line is a broken payload and should fail the install loudly.
     inreplace "squashfs-root/orca-ide.desktop",
@@ -140,8 +140,9 @@ cask "orca-linux" do
                 "-trim", "+repage", "-resize", "512x512", "orca-ide-512.png"],
         chdir: "{{staged_path}}"
 
-    # StartupWMClass=orca is left untouched: it's what lets the shell group
-    # Orca's windows under this launcher icon.
+    # StartupWMClass=orca-ide is left untouched: it's what lets the shell group
+    # Orca's windows under this launcher icon, and upstream keeps it equal to the
+    # window's WM_CLASS and Wayland app_id through syncDesktopName.
   end
 
   # Why: without a database refresh the entry and its URL handler only appear
