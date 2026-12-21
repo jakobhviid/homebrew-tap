@@ -69,6 +69,16 @@ cask "proton-mail-linux" do
     inreplace "usr/share/applications/proton-mail.desktop",
               /^Exec=.*$/,
               "Exec={{HOMEBREW_PREFIX}}/bin/proton-mail %U"
+
+    # Why: 1.17.0 ships `StartupWMClass=Proton Mail` twice in [Desktop Entry],
+    # which desktop-file-validate rejects as a duplicate key — the same slip
+    # Proton Pass 1.45.0 and Proton Meet 1.0.15 made. Keep the first and drop
+    # the second. `audit_result: false` makes this a no-op on 1.16.1 and once
+    # upstream fixes the file — `inreplace` raises on an absent pattern.
+    inreplace "usr/share/applications/proton-mail.desktop",
+              /^(StartupWMClass=.*\n(?:.*\n)*?)StartupWMClass=.*$\n?/,
+              "\\1",
+              audit_result: false
   end
 
   # Why: without a database refresh the launcher only appears after the next
