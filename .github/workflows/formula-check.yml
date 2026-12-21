@@ -120,20 +120,25 @@ jobs:
           ref: ${{ inputs.ref }}
           verify: ${{ matrix.formula }}
 
-      # Why from brew's own reading of the formula: `depends_on :linux` and
-      # `depends_on :macos` are what decide where a formula installs, so a job on
-      # a platform it rules out passes as skipped rather than failing. A formula
-      # that will not even load here fails this step, which is a real failure.
+      # Why from brew's own reading of the formula: `depends_on :linux`,
+      # `depends_on :macos` and `depends_on arch: ...` are what decide where a
+      # formula installs, so a job on a platform it rules out passes as skipped
+      # rather than failing. A formula that will not even load here fails this
+      # step, which is a real failure.
       - name: Skip a platform the formula rules out
         id: platform
         run: |
           brew info --json=v2 "$FORMULA" > info.json
           python3 - <<'PY'
-          import json, os, sys
-          reqs = {r["name"] for r in json.load(open("info.json"))["formulae"][0]["requirements"]}
+          import json, os, platform, sys
+          entries = json.load(open("info.json"))["formulae"][0]["requirements"]
+          reqs = {r["name"] for r in entries}
           here = "linux" if sys.platform.startswith("linux") else "macos"
-          ruled_out = {"linux", "macos"} & reqs and here not in reqs
-          print(f"requirements: {sorted(reqs) or '-'}; {'skipping' if ruled_out else 'testing'} on {here}")
+          # brew names an arch requirement "arch", with the arch as its "version"
+          archs = {str(r.get("version")) for r in entries if r["name"] == "arch" and r.get("version")}
+          machine = {"x86_64": {"x86_64", "intel"}, "amd64": {"x86_64", "intel"}, "aarch64": {"arm64", "arm"}, "arm64": {"arm64", "arm"}}.get(platform.machine().lower(), set())
+          ruled_out = bool({"linux", "macos"} & reqs and here not in reqs) or bool(archs and not archs & machine)
+          print(f"requirements: {sorted(reqs) or '-'}{f' (arch {sorted(archs)})' if archs else ''}; {'skipping' if ruled_out else 'testing'} on {here} {platform.machine()}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"supported={'false' if ruled_out else 'true'}\n")
           PY
