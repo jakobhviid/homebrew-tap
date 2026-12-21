@@ -1,6 +1,6 @@
 cask "proton-mail-linux" do
-  version "1.16.1"
-  sha256 "99919f6d7111b81b081e66e58cce14d424e22574677eaaa8b464877fa3afe347"
+  version "1.17.0"
+  sha256 "1a3191163340e5f201cc72f6bdccdb98ec84b16c360544c49d7e86817af7ee86"
 
   url "https://proton.me/download/mail/linux/#{version}/ProtonMail-desktop-beta.rpm"
   name "Proton Mail"
