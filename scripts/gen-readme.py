@@ -6,6 +6,9 @@ one's `desc`, `homepage`, and platform support into the table between the
 `<!-- BEGIN TOOLS ... -->` and `<!-- END TOOLS -->` markers in README.md, so the
 catalog can never drift out of sync with what the tap actually ships.
 
+A formula with a `# tap: unlisted` line installs like any other but stays out of
+the table (a personal tool that is not offered to anyone).
+
 Usage:
     scripts/gen-readme.py           # rewrite README.md in place
     scripts/gen-readme.py --check   # exit non-zero if README.md is out of date
@@ -24,6 +27,9 @@ README = ROOT / "README.md"
 
 BEGIN = "<!-- BEGIN TOOLS (auto-generated from Formula/*.rb and Casks/*.rb — do not edit by hand) -->"
 END = "<!-- END TOOLS -->"
+
+# A formula carrying this line is left out of the table.
+UNLISTED = re.compile(r"^# tap: unlisted$", re.MULTILINE)
 
 # Platform arch guards used inside on_macos / on_linux blocks.
 ARCH_LABELS = {"on_intel": "x86_64", "on_arm": "arm64"}
@@ -151,6 +157,8 @@ def build_table() -> str:
     entries += [(rb, cask_platforms) for rb in CASK_DIR.glob("*.rb")]
     for rb, platform_fn in sorted(entries, key=lambda e: e[0].stem):
         src = rb.read_text(encoding="utf-8")
+        if UNLISTED.search(src):
+            continue
         name = rb.stem
         home = field(src, "homepage")
         label = f"[{name}]({home})" if home else f"`{name}`"
