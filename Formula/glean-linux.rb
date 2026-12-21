@@ -7,9 +7,9 @@ class GleanLinux < Formula
   homepage "https://github.com/jakobhviid/homebrew-tap"
   # Linux x86_64 only. Homebrew needs a stable url on every platform to parse the formula;
   # `depends_on :linux` is what keeps other platforms from installing it.
-  url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-linux-0.16.0/glean-x86_64-unknown-linux-musl.tar.gz"
-  version "0.16.0"
-  sha256 "2169979edee43453147a5a2d5d9ea40c10ff49b8e60d2fb413751bd61f5e3dfa"
+  url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-linux-0.16.1/glean-x86_64-unknown-linux-musl.tar.gz"
+  version "0.16.1"
+  sha256 "117c43b962d752d677531434dc3bcaed7f9969f76f9de5e928cd31fff0d0e517"
   license "MIT"
 
   livecheck do
@@ -18,8 +18,8 @@ class GleanLinux < Formula
 
   # Prebuilt bottle so `brew install` pours it (no C compiler on an atomic distro).
   bottle do
-    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-linux-0.16.0"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "fe66ac7c42f0ac10a1b5fcec2e477432c78e3df48f72a6b0b1382acd2c5a3b7c"
+    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-linux-0.16.1"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "af1c64f143cfec6791efc64db4260c3f716fdcdd5a03e530c263d4f15eccc704"
   end
 
   depends_on arch: :x86_64
