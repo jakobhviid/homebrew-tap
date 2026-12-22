@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       kind:
-        description: "Which bump script: github, claude, proton or formula."
+        description: "Which bump script: github, claude, proton, electron or formula."
         type: string
         required: true
       tokens:

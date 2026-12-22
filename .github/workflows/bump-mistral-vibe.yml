@@ -1,0 +1,63 @@
+name: Bump mistral-vibe-app-linux
+
+# Why: Mistral ships Vibe desktop releases every few days, and this install's
+# own updater is disabled, so a hand-pinned cask leaves users on an old app.
+# This bumps it unattended from the electron-builder manifest upstream
+# publishes, and lands the commit on main only after the Vibe suite has passed
+# against that exact commit, so an upstream change that breaks the cask leaves
+# main alone and shows up as a failed run instead.
+on:
+  schedule:
+    # Upstream's releases have landed around midday UTC. 08:00 sits between the
+    # paseo (07:45) and immich-mount (08:15) bumps, which would otherwise
+    # contend for the same runners; a midday release is picked up the next
+    # morning, before freshness.yml could count it stuck.
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-mistral-vibe
+  cancel-in-progress: false
+
+# The shape every bump shares: _propose moves each cask on its own and pushes
+# what moved to a scratch branch; the suite below tests that commit; _finish
+# lands each cask that passed onto main and keeps one issue per broken cask.
+jobs:
+  propose:
+    uses: ./.github/workflows/_propose.yml
+    permissions:
+      contents: write
+    with:
+      kind: electron
+      tokens: >-
+        mistral-vibe-app-linux
+      candidate: auto/bump-mistral-vibe-app-linux
+
+  validate:
+    needs: propose
+    if: needs.propose.outputs.moved != ''
+    uses: ./.github/workflows/test-mistral-vibe-cask.yml
+    with:
+      ref: ${{ needs.propose.outputs.sha }}
+
+  finish:
+    needs: [propose, validate]
+    if: always()
+    uses: ./.github/workflows/_finish.yml
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    with:
+      pipeline: mistral-vibe-app-linux
+      tokens: >-
+        mistral-vibe-app-linux
+      candidate: auto/bump-mistral-vibe-app-linux
+      sha: ${{ needs.propose.outputs.sha }}
+      moved: ${{ needs.propose.outputs.moved }}
+      broken: ${{ needs.propose.outputs.broken }}
+      propose-result: ${{ needs.propose.result }}
+      validate-result: ${{ needs.validate.result }}

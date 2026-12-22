@@ -15,6 +15,7 @@ subject style.
 Usage:
     scripts/propose.py github orca-linux
     scripts/propose.py proton proton-mail-linux proton-meet-linux proton-pass-linux
+    scripts/propose.py electron mistral-vibe-app-linux
     scripts/propose.py formula crw proton-drive-cli
 """
 
@@ -35,6 +36,7 @@ KINDS = {
     "github": lambda token: [SCRIPTS / "bump-cask.py", ROOT / "Casks" / f"{token}.rb"],
     "claude": lambda token: [SCRIPTS / "bump-claude.py", ROOT / "Casks" / f"{token}.rb"],
     "proton": lambda token: [SCRIPTS / "bump-proton.py", ROOT / "Casks" / f"{token}.rb"],
+    "electron": lambda token: [SCRIPTS / "bump-electron.py", ROOT / "Casks" / f"{token}.rb"],
     "formula": lambda token: [SCRIPTS / "bump-formula.py", token],
 }
 
