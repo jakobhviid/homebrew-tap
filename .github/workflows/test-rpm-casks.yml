@@ -212,12 +212,14 @@ jobs:
               print(f"::error::not an RPM-payload cask: {' '.join(unknown)}")
               sys.exit(1)
           # `desktop` defaults to `pkg`, and `autostart` to none, so only the
-          # casks that differ have to say so.
+          # casks that differ have to say so. The defaults go after the
+          # entry's own keys, because GitHub names each job after its matrix
+          # values in order and finish.py reads the first one as the token.
           include = [
               {
-                  "desktop": c["pkg"],
-                  "autostart": "",
                   **{k: v for k, v in c.items() if k != "runners"},
+                  "desktop": c.get("desktop", c["pkg"]),
+                  "autostart": c.get("autostart", ""),
                   "runner": runner,
               }
               for c in CASKS
