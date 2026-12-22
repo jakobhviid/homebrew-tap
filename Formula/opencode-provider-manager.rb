@@ -1,17 +1,17 @@
 class OpencodeProviderManager < Formula
   desc "Install & manage the opencode-provider-manager plugin for opencode"
   homepage "https://github.com/jakobhviid/opencode-provider-manager"
-  version "3.2.0"
+  version "3.3.0"
   license "MIT"
 
   # Prebuilt bottles so `brew install` pours (no Node/compiler gate): macOS on
   # both arches, plus x86_64 Linux. Anything without a matching bottle falls
   # back to the url+install path below.
   bottle do
-    root_url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.2.0"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "a70d098fd4b643e6d7a9520f2af97a418f47a6527fea0e8fbacd2b82e2a08f26"
-    sha256 cellar: :any_skip_relocation, tahoe: "b83501f0f21fecaf3593468f550e58dc0985f6572d1f2601375428d0a241457d"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "330b6c5c19fd85256289b613f6cd9b33caefe008e914432c6d9b1c7d9d2c70fe"
+    root_url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.3.0"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "3c26c0152348ea9bb48585eb9b0dc63f6012c831d256009ee2a07d468c848106"
+    sha256 cellar: :any_skip_relocation, tahoe: "8ef77d0a3901f90f9e7ddc23f90a69c404555d25a74f0ce73395f035bd7b76ff"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "1a89e8f872e6d49642ba778174a7f83d892b1fb7b74440250c91ec75a6184421"
   end
 
   # The plugin loads inside opencode, and `setup` wires it into opencode's
@@ -20,23 +20,23 @@ class OpencodeProviderManager < Formula
 
   on_macos do
     on_intel do
-      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.2.0/opencode-provider-manager-x86_64-apple-darwin.tar.gz"
-      sha256 "3f9bdd37f6aebec6698edb46f557ad2c1063db936940504b58df625d5e13a8ad"
+      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.3.0/opencode-provider-manager-x86_64-apple-darwin.tar.gz"
+      sha256 "e6b6e3dd7faabe926e0a8026822a3c4f105ef6bc800ead50d3f5e039f0b014cb"
     end
     on_arm do
-      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.2.0/opencode-provider-manager-aarch64-apple-darwin.tar.gz"
-      sha256 "11a03a4327146eded4e51d38c5d18c5655e5f1e3e8721f18b9086a72bb493b14"
+      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.3.0/opencode-provider-manager-aarch64-apple-darwin.tar.gz"
+      sha256 "74538e9193c6c6de101e92dc921118140614b012a552b92c72331067ed00ad51"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.2.0/opencode-provider-manager-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "f2206c613cf87bfd67f775f1ee1312bb5abc55502189e44b0575635accbef5a6"
+      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.3.0/opencode-provider-manager-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "c06dac14223ae4a3ebb5337ca0eb9c5ebc802e345f803a441044be0257897728"
     end
     on_arm do
-      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.2.0/opencode-provider-manager-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "c2646461e715d92eb06b93caf22f58440893403ab8f9811a307c9c62187e4c4f"
+      url "https://github.com/jakobhviid/opencode-provider-manager/releases/download/v3.3.0/opencode-provider-manager-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "9b512aa04a09c2d9951c4094d46c6017cf2fe73a1b6b5fbd410a5fdf528a31ce"
     end
   end
 
