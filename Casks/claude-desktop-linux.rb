@@ -1,150 +1,138 @@
 cask "claude-desktop-linux" do
-  # Why two numbers: upstream's tag and asset names carry the Claude build
-  # (1.49585.0) and the packaging revision (3.2.4) as separate versions, and the
-  # URL needs both — a repackaging fix ships a new 3.2.x against the same Claude
-  # build. Homebrew's composite version keeps the pair in one stanza: `csv.first`
-  # is Claude's, `csv.second` is the packaging's.
-  version "19.39161.4,3.3.26"
-  sha256 "af19440875f4a354642bb983d496493aafe4c7325fd082e5bcf7bb9d73eb599e"
+  arch arm: "arm64", intel: "amd64"
 
-  # The `+` in the tag `v3.2.4+claude1.49585.0` is percent-encoded, matching the
-  # asset URL GitHub itself serves; an unencoded `+` is a different path.
-  url "https://github.com/aaddrick/claude-desktop-debian/releases/download/v#{version.csv.second}%2Bclaude#{version.csv.first}/" \
-      "claude-desktop-unofficial-#{version.csv.first}-#{version.csv.second}-1.x86_64.rpm"
+  version "19.39161.7"
+  sha256 arm64_linux:  "6bc863db5da0664feb3811e27d04a9afe6ae617d3ed7516b092d773bc7d44ac7",
+         x86_64_linux: "e16e367db914e2976f631c686d8faeb0572fc1f78382d10f33526883730c6dba"
+
+  # Why Anthropic's apt pool: since 2026-06-30 Anthropic publishes Claude
+  # Desktop for Linux itself, as a .deb in a signed apt repository, and this is
+  # that file byte for byte. The pool keeps earlier versions, so a pinned
+  # version stays downloadable after the next release. The hashes come from the
+  # repository's own Packages index (scripts/bump-claude.py).
+  url "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_#{version}_#{arch}.deb"
   name "Claude Desktop"
-  desc "Unofficial Linux repackaging of Anthropic's Claude desktop client"
-  homepage "https://github.com/aaddrick/claude-desktop-debian"
+  desc "Anthropic's Claude desktop client"
+  homepage "https://code.claude.com/docs/en/desktop-linux"
 
-  # Why a block: the default regex would take the first version-shaped run out of
-  # `v3.2.4+claude1.49585.0`, which is the packaging revision, and this cask's
-  # version is the pair the other way round.
+  # Why the Packages index: it is the feed apt itself reads, so "latest" here
+  # is what an `apt upgrade` on Debian would install. It lists every version
+  # still in the pool, and livecheck takes the highest. The amd64 index stands
+  # in for both: the bump checks that arm64 carries the same version.
   livecheck do
-    url :url
-    regex(/^v?(\d+(?:\.\d+)+)\+claude(\d+(?:\.\d+)+)$/i)
-    strategy :github_latest do |json, regex|
-      match = json["tag_name"]&.match(regex)
-      next if match.blank?
-
-      "#{match[2]},#{match[1]}"
-    end
+    url "https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages"
+    regex(/^Version:\s*(\d+(?:\.\d+)+)$/i)
   end
 
-  # Why: the payload is a glibc x86_64 RPM. Upstream publishes an aarch64 RPM of
-  # every release too, so an arm64 machine is a version and a second cask entry
-  # away — but the hash stays a single bare `sha256`, because arch-keying it
-  # leaves `brew audit` on an arm64 runner with no hash to check at all.
-  depends_on arch: :x86_64
+  # Why libarchive: a .deb is an `ar` archive with a compressed tarball inside,
+  # and Homebrew has no unpack strategy for it. Neither `ar` nor `bsdtar` is in
+  # Fedora Atomic's base image, and `dpkg-deb` is Debian's, so the tool comes
+  # from Homebrew. bsdtar reads the `ar` wrapper and whatever compression the
+  # inner tarball uses.
+  depends_on formula: "libarchive"
+  # Why: the payload is a glibc Linux build. Anthropic builds it for amd64 and
+  # arm64, which are Homebrew's two Linux architectures.
   depends_on linux: :any
 
-  # Why the long name: it is upstream's, shared by the deb and the rpm, and it is
-  # what the .desktop entry and the launcher's autostart healing both name.
-  # Unlike the Proton casks, this /usr/bin entry is not a symlink into ../lib —
-  # it is a bash launcher that sets Chromium switches per session (Wayland vs
-  # X11, XRDP GPU, password store), clears stale helpers and sockets, and then
-  # execs the Electron binary. The preflight is what makes its baked-in paths
-  # resolve inside the Caskroom; going straight at the Electron binary would skip
-  # all of that.
-  binary "usr/bin/claude-desktop-unofficial"
-  artifact "usr/share/applications/claude-desktop-unofficial.desktop",
-           target: "#{Dir.home}/.local/share/applications/claude-desktop-unofficial.desktop"
-  # Why one 512px icon instead of upstream's five hicolor PNGs: those are the
-  # same artwork inset in a transparent border — 212px of content on a 256px
-  # canvas, 83% — so the launcher draws noticeably smaller than every neighbour
-  # that fills its tile. The app's own Electron icon, resources/icon.png, is the
-  # same art at 512px with no border at all: the crop upstream's packaging never
-  # applied. hicolor declares 512x512 and GTK scales it per context, which is
-  # already how every icon shipped as a single large PNG behaves.
-  artifact "claude-desktop-unofficial-512.png",
-           target: "#{Dir.home}/.local/share/icons/hicolor/512x512/apps/claude-desktop-unofficial.png"
+  # Why no launcher of our own: upstream's /usr/bin entry is a relative symlink
+  # straight to the Electron binary, and the app itself decides between Wayland
+  # and X11 (Electron 45 picks native Wayland whenever WAYLAND_DISPLAY is set).
+  # Nothing in the app names /usr/lib/claude-desktop, so the tree runs from the
+  # Caskroom unchanged.
+  binary "usr/bin/claude-desktop"
+  # Why upstream's reverse-DNS filename: on Wayland the shell ties a window to
+  # its launcher by matching the window's app_id (com.anthropic.Claude, from the
+  # app's desktopName) against the .desktop filename. Renaming the entry would
+  # leave the running app under a generic icon.
+  artifact "usr/share/applications/com.anthropic.Claude.desktop",
+           target: "#{Dir.home}/.local/share/applications/com.anthropic.Claude.desktop"
+  # Why one 512px icon instead of upstream's hicolor PNGs: those inset the
+  # artwork in a transparent border (212px of content on a 256px canvas), so the
+  # launcher draws noticeably smaller than its neighbours. resources/icon.png is
+  # the same art at 512px with no border.
+  artifact "claude-desktop-512.png",
+           target: "#{Dir.home}/.local/share/icons/hicolor/512x512/apps/claude-desktop.png"
+  # Why: the entry declares application/vnd.anthropic.mcpb and
+  # application/vnd.anthropic.skill, and those types exist only once this file
+  # is in a MIME database. The .deb's postinst copies it into /usr/share/mime as
+  # root; the user database is the cask's equivalent.
+  artifact "com.anthropic.Claude.xml",
+           target: "#{Dir.home}/.local/share/mime/packages/com.anthropic.Claude.xml"
+
+  # Not carried over from the .deb's postinst, which runs as root:
+  # - the AppArmor profile and apt repository entry, which are Debian's;
+  # - the GNOME Shell search provider, because GNOME Shell reads providers only
+  #   from the system data directories, so a per-user copy is never loaded;
+  # - /usr/bin/ccd, which postinst links only when the build ships
+  #   resources/bin/ccd, and this one does not.
 
   preflight_steps do
-    # Why rpm2cpio and not bsdtar: bsdtar is NOT installed on Bazzite, so a
-    # libarchive-based extraction fails on the exact platform this cask targets.
-    # And not rpm2archive either — its interface is not stable across rpm
-    # versions: rpm 6 streams to stdout and creates no .tgz, while older releases
-    # wrote FILE.tgz and printed nothing, so a pipeline built on it silently
-    # extracts an empty archive on one of the two. rpm2cpio has written cpio to
-    # stdout for decades and ships with rpm itself. A pipeline needs a shell, so
-    # it runs through /bin/sh, and the glob names the staged RPM: its filename is
-    # upstream's, not derived from `version`. A `run` step raises on a non-zero
-    # exit, so a failed extraction aborts the install instead of leaving a
+    # Why two bsdtar passes and not a pipe: a failure on the left of a pipe is
+    # invisible to /bin/sh without pipefail, which dash does not offer
+    # everywhere, and the second pass would then fail on empty input with a
+    # misleading message. Extracting data.tar.* to disk first fails on the step
+    # that actually broke. The glob keeps the inner tarball's compression
+    # (xz today) upstream's to change. A `run` step raises on a non-zero exit,
+    # so a failed extraction aborts the install instead of leaving a
     # half-filled tree for the artifacts.
     run "/bin/sh",
-        args:  ["-c", "rpm2cpio ./*.rpm | cpio -idmu --quiet"],
+        args:  ["-c", <<~EXTRACT],
+          set -e
+          {{HOMEBREW_PREFIX}}/opt/libarchive/bin/bsdtar -xf ./*.deb 'data.tar.*'
+          {{HOMEBREW_PREFIX}}/opt/libarchive/bin/bsdtar -xf ./data.tar.*
+        EXTRACT
         chdir: "{{staged_path}}"
 
-    # Why: the extracted tree is the install; keeping the 176 MB RPM as well
-    # would double the Caskroom footprint for no benefit.
-    remove "*.rpm"
+    # Why: the extracted tree is the install; keeping the 200 MB .deb and its
+    # inner tarball as well would triple the Caskroom footprint.
+    remove ["*.deb", "data.tar.*"]
 
-    # Why: the launcher sources launcher-common.sh, execs the Electron binary and
-    # cd's into the app directory, all by absolute /usr path, so none of it
-    # resolves from the Caskroom until this rewrite. `{{staged_path}}` is the
-    # versioned Caskroom directory the payload was just unpacked into, so it is
-    # re-derived on every install and cannot go stale. inreplace raises when the
-    # text is absent, which turns an upstream directory rename into a failed
-    # install rather than a launcher that cannot find its own app.
-    inreplace "usr/bin/claude-desktop-unofficial",
-              "/usr/lib/claude-desktop-unofficial",
-              "{{staged_path}}/usr/lib/claude-desktop-unofficial"
-    # Why the prefix and not staged_path for this one: the launcher passes this
-    # path to heal_autostart_entry, which writes it into
-    # ~/.config/autostart/claude-desktop.desktop whenever the app's open-at-login
-    # is on. That entry has to keep resolving after an upgrade has replaced the
-    # versioned directory, so it gets the bin symlink.
-    inreplace "usr/bin/claude-desktop-unofficial",
-              "/usr/bin/claude-desktop-unofficial",
-              "{{HOMEBREW_PREFIX}}/bin/claude-desktop-unofficial"
+    # Why: upstream's entry runs a bare `claude-desktop`, three times (the main
+    # Exec and the New Chat, New Code and New Window actions). GNOME's session
+    # PATH does not include the Homebrew prefix, so a bare name launches
+    # nothing. inreplace is global, so this one step points all of them at the
+    # bin symlink, which is stable across version bumps, and keeps their
+    # arguments. It raises when the text is absent, so an upstream change to
+    # the entry fails the install instead of shipping a dead launcher.
+    inreplace "usr/share/applications/com.anthropic.Claude.desktop",
+              "Exec=claude-desktop ",
+              "Exec={{HOMEBREW_PREFIX}}/bin/claude-desktop "
 
-    # Why: upstream ships `Exec=/usr/bin/claude-desktop-unofficial %u`, which
-    # points at a path only the system package provides. Point it at the bin
-    # symlink, which is stable across version bumps, and keep `%u` so the
-    # x-scheme-handler/claude association still receives its URL.
-    inreplace "usr/share/applications/claude-desktop-unofficial.desktop",
-              /^Exec=.*$/,
-              "Exec={{HOMEBREW_PREFIX}}/bin/claude-desktop-unofficial %u"
+    # Why a copy rather than an artifact pointed straight at these files:
+    # `artifact` MOVES its source out of the payload. The app loads
+    # resources/icon.png at runtime as its window icon, and linux-mime/ is
+    # upstream's own copy of the type definitions, so both stay where they are
+    # and the copies are what get moved.
+    copy "usr/lib/claude-desktop/resources/icon.png",
+         "claude-desktop-512.png"
+    copy "usr/lib/claude-desktop/resources/linux-mime/com.anthropic.Claude.xml",
+         "com.anthropic.Claude.xml"
 
-    # Why a copy rather than an artifact pointed straight at resources/icon.png:
-    # `artifact` MOVES its source out of the payload, and the app reads that file
-    # at runtime — it is the BrowserWindow icon, loaded through
-    # nativeImage.createFromPath — so moving it would buy a correct launcher at
-    # the price of a window with no icon. This copy is what gets moved out.
-    copy "usr/lib/claude-desktop-unofficial/resources/icon.png",
-         "claude-desktop-unofficial-512.png"
-
-    # Why: upstream's RPM ships chrome-sandbox setuid, which only means anything
-    # on a root-owned file. A cask unpacks as you, so the bit survives extraction
-    # attached to a file you own, where it grants nothing and Chromium rejects
-    # the helper exactly as it would at 0755 — it takes the unprivileged
-    # user-namespace sandbox instead. Clearing the bit makes the file say what it
-    # is rather than leaving a user-owned setuid ELF in the Caskroom.
-    set_permissions "usr/lib/claude-desktop-unofficial/chrome-sandbox", "0755",
+    # Why: the .deb ships chrome-sandbox setuid root, which only means anything
+    # on a root-owned file. A cask unpacks as you (bsdtar already drops the bit
+    # for a non-root extraction), and Chromium then uses the unprivileged
+    # user-namespace sandbox. Setting 0755 explicitly makes the file say what it
+    # is whatever the extractor does.
+    set_permissions "usr/lib/claude-desktop/chrome-sandbox", "0755",
                     recursive: false
   end
 
-  # Why: without a database refresh the launcher and its claude:// handler only
-  # appear after the next login — the entry declares
-  # MimeType=x-scheme-handler/claude, so the mimeinfo.cache rebuild is what makes
-  # `xdg-open claude://…` reach this app. `must_succeed: false` keeps the step a
-  # no-op where the tool is not shipped.
+  # Why: without a database refresh the launcher, its claude:// handler and the
+  # .mcpb/.skill types only appear after the next login.
+  # `must_succeed: false` keeps each step a no-op where its tool is missing.
   #
-  # The path is spelled out with `{{user}}` rather than `~`, and that is
+  # The paths are spelled out with `{{user}}` rather than `~`, and that is
   # load-bearing. These steps run inside Homebrew's cask sandbox, which has its
-  # own empty $HOME, so `~` expands to a directory that does not exist — both
-  # refreshes then silently no-op and `must_succeed: false` hides it. There is
-  # no `{{home}}` token (the runner's token list is prefix/staged_path/appdir
-  # and friends, plus `{{user}}`), `chdir` resolves only against the step's
-  # default base, and interpolating #{Dir.home} is rejected by the style cop,
-  # which allows only step DSL calls and literal arguments inside a steps
-  # block. Hardcoding /home is safe here because the cask is Linux-only.
+  # own empty $HOME, so `~` expands to a directory that does not exist. There
+  # is no `{{home}}` token, and interpolating #{Dir.home} is rejected by the
+  # style cop inside a steps block. Hardcoding /home is safe because the cask
+  # is Linux-only.
   #
   # `writable_paths` is load-bearing for the same reason: the sandbox grants a
   # step write access to the Caskroom, the appdir and the linked prefix
-  # directories only, so without it update-desktop-database reports "The
-  # databases in [.] could not be updated" and gtk-update-icon-cache reports
-  # "Permission denied" on .icon-theme.cache — both swallowed by
-  # `must_succeed: false`. `writable_base: :home` resolves against the real
-  # home the runner is handed, not the sandbox's empty $HOME.
+  # directories only. `writable_base: :home` resolves against the real home the
+  # runner is handed, not the sandbox's empty $HOME, and the sandbox creates a
+  # writable directory that does not exist yet.
   postflight_steps do
     run "update-desktop-database",
         args:           ["."],
@@ -156,6 +144,31 @@ cask "claude-desktop-linux" do
         args:           ["-f", "-t", "."],
         chdir:          "/home/{{user}}/.local/share/icons/hicolor",
         writable_paths: [".local/share/icons/hicolor"],
+        writable_base:  :home,
+        must_succeed:   false
+    run "update-mime-database",
+        args:           ["."],
+        chdir:          "/home/{{user}}/.local/share/mime",
+        writable_paths: [".local/share/mime"],
+        writable_base:  :home,
+        must_succeed:   false
+
+    # Why: "Open at login" writes ~/.config/autostart/claude-desktop.desktop
+    # with Exec set to process.execPath, which is the Electron binary's real
+    # path: this version's Caskroom directory. The next upgrade deletes that
+    # directory, and the login item then silently starts nothing. A system
+    # package never meets this because its path is /usr/lib. The app reads the
+    # file only to see whether it exists, so pointing Exec at the bin symlink is
+    # safe, and doing it on every install also repairs an entry written by an
+    # earlier version or by the community package this cask used to install.
+    # No file means the setting is off, and the step leaves nothing behind.
+    run "/bin/sh",
+        args:           ["-c", <<~HEAL],
+          f=/home/{{user}}/.config/autostart/claude-desktop.desktop
+          [ -f "$f" ] || exit 0
+          sed -i 's|^Exec=.*$|Exec="{{HOMEBREW_PREFIX}}/bin/claude-desktop" --startup|' "$f"
+        HEAL
+        writable_paths: [".config/autostart"],
         writable_base:  :home,
         must_succeed:   false
   end
@@ -173,48 +186,44 @@ cask "claude-desktop-linux" do
         writable_paths: [".local/share/icons/hicolor"],
         writable_base:  :home,
         must_succeed:   false
+    run "update-mime-database",
+        args:           ["."],
+        chdir:          "/home/{{user}}/.local/share/mime",
+        writable_paths: [".local/share/mime"],
+        writable_base:  :home,
+        must_succeed:   false
   end
 
-  # Why these four: ~/.config/Claude is the Electron userData, verified directly
-  # — it holds blob_storage, Cookies, Code Cache and Local State. The launcher
-  # declares the other three itself: its log and config-backup directory under
-  # ~/.cache/claude-desktop-debian, an optional `environment` file under
-  # ~/.config/claude-desktop-debian, and the autostart entry it heals under that
-  # exact filename.
+  # Why these: ~/.config/Claude is the Electron userData. The autostart entry
+  # is the app's own (named after the executable). The two native-messaging
+  # manifests are what the app writes so that the Claude in Chrome extension
+  # can reach it, under that exact name.
   #
-  # Deliberately absent, and each for its own reason. ~/.claude, ~/.claude.json
-  # and ~/.cache/claude-cli-nodejs are Claude Code's — a different product whose
-  # state a zap here must not touch. ~/.config/Claude-3p holds an MCP config that
-  # nothing in this build references: neither the launcher nor the asar mentions
-  # it, so its owner is unknown and it stays.
+  # Deliberately absent: ~/.claude, ~/.claude.json and ~/.cache/claude-cli-nodejs
+  # belong to Claude Code, a different product, and so does
+  # com.anthropic.claude_code_browser_extension.json.
   zap trash: [
-    "~/.cache/claude-desktop-debian",
     "~/.config/autostart/claude-desktop.desktop",
+    "~/.config/chromium/NativeMessagingHosts/com.anthropic.claude_browser_extension.json",
     "~/.config/Claude",
-    "~/.config/claude-desktop-debian",
+    "~/.config/google-chrome/NativeMessagingHosts/com.anthropic.claude_browser_extension.json",
   ]
 
   caveats <<~EOS
-    Homebrew owns this install's version. The package ships no self-updater, so
-    brew is the only update path:
+    This is Anthropic's official Linux build, unpacked from their apt
+    repository. Anthropic supports it on Debian and Ubuntu; elsewhere it runs
+    but is not officially tested.
+
+    The app does not update itself on Linux, and its "update available" notice
+    points at apt. Here brew is the update path:
       brew upgrade --cask claude-desktop-linux
 
-    This is aaddrick/claude-desktop-debian's community repackaging of Anthropic's
-    client, not an Anthropic build.
-
-    Remove any system-package copy of claude-desktop-unofficial (a dnf install or
-    an rpm-ostree layer from pkg.claude-desktop-debian.dev). Both provide
-    /usr/bin/claude-desktop-unofficial, and which one a launcher reaches then
-    depends on PATH order.
-
     Claude Desktop is Electron, so it links against a desktop runtime (GTK 3,
-    NSS, cups, ALSA) that Homebrew cannot supply. A desktop install already has
-    it.
+    NSS, ALSA) that Homebrew cannot supply. A desktop install already has it.
+    Cowork's VM additionally needs KVM, QEMU and OVMF firmware from the system.
 
     The bundled chrome-sandbox is 0755 here: a cask unpacks as you, and a setuid
     bit counts only on a root-owned file. Chromium uses the unprivileged
-    user-namespace sandbox instead, which needs user.max_user_namespaces > 0 —
-    Fedora and Bazzite enable it by default. On Wayland the launcher passes
-    --no-sandbox regardless; CLAUDE_FORCE_SANDBOX=1 keeps the sandbox on.
+    user-namespace sandbox instead, which Fedora and Bazzite enable by default.
   EOS
 end

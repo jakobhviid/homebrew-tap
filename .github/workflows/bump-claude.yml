@@ -1,17 +1,20 @@
 name: Bump claude-desktop-linux
 
-# Why: this is a daily-driver app whose upstream repackages Anthropic's client,
-# so a release lands whenever either side moves — often several a week — and a
-# hand-pinned cask goes stale fast. This bumps it unattended, and lands the
-# commit on main only after the RPM-payload suite has passed against that exact
-# commit, so an upstream change that breaks the cask leaves main alone and shows
-# up as a failed run instead.
+# Why: this is a daily-driver app that Anthropic releases several times a week,
+# and its "update available" notice starts the moment a build reaches their apt
+# repository, so a hand-pinned cask goes stale fast. This bumps it unattended
+# from that repository's Packages index (scripts/bump-claude.py), and lands the
+# commit on main only after the package-payload suite has passed against that
+# exact commit, so an upstream change that breaks the cask leaves main alone and
+# shows up as a failed run instead.
 on:
   schedule:
-    # Upstream publishes in the early UTC morning; 07:17 clears that and does not
-    # collide with the orca (06:00) or Proton (06:30) bumps, which would
-    # otherwise contend for the same runners and API budget.
-    - cron: "17 7 * * *"
+    # Every six hours, because Anthropic publishes at no fixed time and the app
+    # announces each build as soon as it is out. A run that finds nothing new
+    # reads two small index files and stops, so the extra runs cost seconds.
+    # :17 keeps clear of the orca (06:00) and Proton (06:30) bumps, which would
+    # otherwise contend for the same runners.
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
 
 permissions:

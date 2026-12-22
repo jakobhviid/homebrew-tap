@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
-"""Bump the Claude Desktop cask to the latest upstream release.
+"""Bump the Claude Desktop cask to the newest build in Anthropic's apt repository.
 
-A sibling to bump-cask.py rather than a generalisation of it: that script takes
-one version out of a tag, and this project's tag carries two. `aaddrick/
-claude-desktop-debian` repackages Anthropic's client, so a release moves when
-either side moves — the tag `v3.2.4+claude1.49585.0` pairs the packaging
-revision with the Claude build, and both appear in the asset name:
+A sibling to bump-cask.py rather than a case in it: that script reads GitHub
+releases, and Anthropic publishes Claude Desktop for Linux only as a .deb in its
+own apt repository. The repository's Packages index lists every version still in
+the pool with its filename and SHA256, one index per architecture:
 
-    claude-desktop-unofficial-1.49585.0-3.2.4-1.x86_64.rpm
+    https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages
 
-The cask keeps the pair as Homebrew's composite version, Claude's build first
-(`version "1.49585.0,3.2.4"`), and interpolates its URL from both halves. So
-this script has to split the tag and rejoin it in the cask's order, which is
-where a shared implementation would stop being shared.
+So the hashes come from the index, which is what apt itself verifies the .deb
+against, and nothing has to download the 200 MB packages here.
 
-x86_64 only, matching the cask's `depends_on arch:`. Upstream publishes an
-aarch64 RPM of every release; wanting it means a second cask, not a second hash
-here — an arch-keyed sha256 leaves `brew audit` on the other runner with no hash
-at all.
+The cask pins both architectures, so a version moves only once both indexes
+carry it. Should Anthropic publish one architecture ahead of the other, the cask
+stays where it is until the second one arrives.
 
 Prints the new version to stdout when it changed something and leaves the file
 untouched otherwise, so a caller can branch on `git diff`.
@@ -29,80 +25,68 @@ Usage:
 
 from __future__ import annotations
 
-import hashlib
-import json
-import os
 import re
 import sys
 import urllib.request
 from pathlib import Path
 
-REPO = "aaddrick/claude-desktop-debian"
+REPO = "https://downloads.claude.ai/claude-desktop/apt/stable"
+PACKAGE = "claude-desktop"
 
-# The tag's two halves, packaging revision first — the opposite of the cask's
-# order, which is the whole reason this parse is explicit.
-TAG_RE = re.compile(r"^v?(?P<packaging>\d+(?:\.\d+)+)\+claude(?P<claude>\d+(?:\.\d+)+)$")
+# The cask's sha256 key for each Debian architecture.
+ARCHES = {"amd64": "x86_64_linux", "arm64": "arm64_linux"}
 
-# The one x86_64 RPM in a release. Matched loosely on purpose: the release
-# number (`-1`) and the ordering of the two versions are upstream's to change,
-# and the point is to find what upstream actually serves before comparing it
-# with what the cask would build.
-ASSET_RE = re.compile(r"^claude-desktop-unofficial-.*\.x86_64\.rpm$")
+# What the cask's `url` stanza builds, relative to the repository root. Checked
+# against the index's own Filename, so a pool layout change upstream fails the
+# run instead of silently pinning a URL that 404s.
+FILENAME_TEMPLATE = "pool/main/c/claude-desktop/claude-desktop_{version}_{arch}.deb"
 
-# What the cask's `url` stanza interpolates. Checked against the release's own
-# asset URL, so a shape change upstream fails the run instead of silently
-# pinning a URL that 404s. The `+` is percent-encoded, which is how GitHub
-# serves it; an unencoded one is a different path.
-URL_TEMPLATE = (
-    f"https://github.com/{REPO}/releases/download/"
-    "v{packaging}%2Bclaude{claude}/"
-    "claude-desktop-unofficial-{claude}-{packaging}-1.x86_64.rpm"
-)
-
+VERSION_SHAPE = re.compile(r"^\d+(?:\.\d+)+$")
 VERSION_RE = re.compile(r'^(?P<pre>  version ")(?P<version>[^"]*)(?P<post>")$', re.MULTILINE)
-SHA_RE = re.compile(r'^(?P<pre>  sha256 ")(?P<sha>[0-9a-f]{64})(?P<post>")$', re.MULTILINE)
+
+
+def sha_pattern(key: str) -> re.Pattern[str]:
+    # The second key sits on a continuation line, so `sha256 ` is optional.
+    return re.compile(
+        rf'^(?P<pre>\s*(?:sha256 )?{key}:\s+")(?P<sha>[0-9a-f]{{64}})(?P<post>")', re.MULTILINE
+    )
 
 
 def get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    # A token lifts the 60/hour anonymous limit; the API call works without one.
-    if token := os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
-        request.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
 
-def latest_release() -> tuple[str, str, str]:
-    """Return (cask_version, expected_url, served_url) for the newest release."""
-    release = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))
-
-    tag = release.get("tag_name", "")
-    match = TAG_RE.match(tag)
-    if not match:
-        sys.exit(
-            f"error: {REPO}'s latest tag {tag!r} is not v<packaging>+claude<version>\n"
-            "Update the cask's url stanza, its livecheck regex and this script's "
-            "TAG_RE together."
+def packages(arch: str) -> dict[str, dict[str, str]]:
+    """The index's claude-desktop entries for one architecture, by version."""
+    text = get(f"{REPO}/dists/stable/main/binary-{arch}/Packages").decode("utf-8")
+    found: dict[str, dict[str, str]] = {}
+    # Stanzas are separated by blank lines; continuation lines (a leading space)
+    # only occur in fields this script does not read.
+    for stanza in re.split(r"\n\s*\n", text):
+        fields = dict(
+            line.split(":", 1) for line in stanza.splitlines() if line and not line[0].isspace() and ":" in line
         )
-    claude, packaging = match["claude"], match["packaging"]
+        fields = {k.strip(): v.strip() for k, v in fields.items()}
+        if fields.get("Package") != PACKAGE:
+            continue
+        version = fields.get("Version", "")
+        # A Debian epoch or revision would need the cask's url to change shape,
+        # so refuse it rather than build a filename the pool does not have.
+        if not VERSION_SHAPE.match(version):
+            sys.exit(
+                f"error: {arch} index lists {PACKAGE} {version!r}, which is not a plain dotted version.\n"
+                "Update the cask's url stanza and this script's FILENAME_TEMPLATE together."
+            )
+        found[version] = fields
+    if not found:
+        sys.exit(f"error: the {arch} index lists no {PACKAGE} package")
+    return found
 
-    served = [a for a in release.get("assets", []) if ASSET_RE.match(a.get("name", ""))]
-    if len(served) != 1:
-        names = ", ".join(sorted(a.get("name", "") for a in served)) or "none"
-        sys.exit(f"error: expected exactly one x86_64 .rpm in {tag}, found: {names}")
 
-    expected = URL_TEMPLATE.format(claude=claude, packaging=packaging)
-    return f"{claude},{packaging}", expected, served[0]["browser_download_url"]
-
-
-def sha256_of(url: str) -> str:
-    """Stream the RPM through sha256 — it is ~176 MB and none of it is kept."""
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    digest = hashlib.sha256()
-    with urllib.request.urlopen(request, timeout=900) as response:
-        while chunk := response.read(1 << 20):
-            digest.update(chunk)
-    return digest.hexdigest()
+def key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
 
 
 def main() -> None:
@@ -119,35 +103,50 @@ def main() -> None:
         sys.exit(f"error: no top-level `version` stanza in {cask}")
     current = match.group("version")
 
-    latest, expected_url, served_url = latest_release()
+    indexes = {arch: packages(arch) for arch in ARCHES}
+    common = set.intersection(*(set(index) for index in indexes.values()))
+    if not common:
+        sys.exit("error: no version is published for every architecture")
+    latest = max(common, key=key)
+    newest = max((v for index in indexes.values() for v in index), key=key)
+    if newest != latest:
+        print(f"note: {newest} is not yet published for every architecture; using {latest}", file=sys.stderr)
 
-    # Why compare rather than trust: the cask interpolates its own URL from
-    # `version`, so if upstream moves the RPM release number, reorders the two
-    # versions in the filename or stops encoding the `+`, the cask would build a
-    # URL the release no longer serves. Failing here says which shape changed;
-    # the alternative is a green bump whose download 404s for everyone.
-    if expected_url != served_url:
-        sys.exit(
-            f"error: {cask.stem} URL shape changed upstream\n"
-            f"  cask builds:   {expected_url}\n"
-            f"  release serves: {served_url}\n"
-            "Update the url stanza and this script's URL_TEMPLATE together."
-        )
+    shas = {}
+    for arch, cask_key in ARCHES.items():
+        entry = indexes[arch][latest]
+        # Why compare rather than trust: the cask interpolates its own URL from
+        # `version` and `arch`, so if the pool moves or renames its files, the
+        # cask would build a URL the repository no longer serves.
+        expected = FILENAME_TEMPLATE.format(version=latest, arch=arch)
+        if entry.get("Filename") != expected:
+            sys.exit(
+                f"error: {cask.stem} URL shape changed upstream\n"
+                f"  cask builds:  {expected}\n"
+                f"  index serves: {entry.get('Filename')}\n"
+                "Update the url stanza and this script's FILENAME_TEMPLATE together."
+            )
+        sha = entry.get("SHA256", "")
+        if not re.fullmatch(r"[0-9a-f]{64}", sha):
+            sys.exit(f"error: the {arch} index has no SHA256 for {PACKAGE} {latest}")
+        shas[cask_key] = sha
 
-    if current == latest:
+    pinned = {k: m["sha"] for k in ARCHES.values() if (m := sha_pattern(k).search(src))}
+    if current == latest and pinned == shas:
         print(f"{cask.stem} is up to date at {current}.")
         return
-    print(f"{cask.stem}: {current} -> {latest}", file=sys.stderr)
+    if current == latest:
+        print(f"{cask.stem}: {current} was published again with new hashes", file=sys.stderr)
+    else:
+        print(f"{cask.stem}: {current} -> {latest}", file=sys.stderr)
     if check:
         sys.exit(f"{cask.stem} is behind: {current} -> {latest}")
 
-    # Hash before rewriting, so a download failure leaves the cask untouched.
-    sha = sha256_of(served_url)
-
     src = VERSION_RE.sub(lambda m: f"{m['pre']}{latest}{m['post']}", src, count=1)
-    src, n = SHA_RE.subn(lambda m: f"{m['pre']}{sha}{m['post']}", src, count=1)
-    if n != 1:
-        sys.exit(f"error: could not rewrite the sha256 in {cask}")
+    for cask_key, sha in shas.items():
+        src, n = sha_pattern(cask_key).subn(lambda m, sha=sha: f"{m['pre']}{sha}{m['post']}", src, count=1)
+        if n != 1:
+            sys.exit(f"error: could not rewrite the {cask_key} hash in {cask}")
 
     cask.write_text(src, encoding="utf-8")
     print(latest)

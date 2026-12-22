@@ -1,8 +1,9 @@
 name: Test RPM-payload casks on Linux
 
 # Why a second workflow rather than more steps in test-cask.yml: that one is
-# orca's AppImage suite, and these casks share an RPM payload's shape instead —
-# extracted with rpm2cpio, a /usr/bin launcher, a desktop entry to rewrite. Most
+# orca's AppImage suite, and these casks share a system package's shape instead —
+# a /usr tree extracted from an RPM (with rpm2cpio) or, for claude-desktop-linux,
+# a .deb (with bsdtar), a /usr/bin launcher, a desktop entry to rewrite. Most
 # of these vendors publish no arm64 Linux build, so those casks declare
 # `depends_on arch: :x86_64` and run on x86_64 only; a cask whose vendor ships
 # both lists both runners below. audit-casks.yml audits and style-checks every
@@ -94,6 +95,12 @@ jobs:
           # `wm_class` is the window class the entry's StartupWMClass must name,
           # checked against the running window. Empty skips the check.
           #
+          # `desktop` is the entry's basename where it is not `pkg`.
+          #
+          # `autostart` names a login item under ~/.config/autostart that the
+          # cask repoints at the bin symlink on install. The reinstall step plants
+          # a stale one first and checks that it came out repaired.
+          #
           # `runners` defaults to x86_64 alone, which is all most of these
           # vendors build. Each runner becomes its own job, with the token
           # still first in the job name, which is what finish.py attributes a
@@ -143,23 +150,31 @@ jobs:
               },
               {
                   "token": "claude-desktop-linux",
-                  "pkg": "claude-desktop-unofficial",
-                  # Not one of upstream's hicolor PNGs: those inset the artwork in
-                  # a transparent border, so the cask installs the app's own
+                  "pkg": "claude-desktop",
+                  # Anthropic's reverse-DNS name, which Wayland shells match
+                  # against the window's app_id, so the cask keeps it.
+                  "desktop": "com.anthropic.Claude",
+                  # Not upstream's hicolor PNGs: those inset the artwork in a
+                  # transparent border, so the cask installs the app's own
                   # borderless 512px Electron icon instead. `icon_px` pins that.
-                  "icon": ".local/share/icons/hicolor/512x512/apps/claude-desktop-unofficial.png",
+                  "icon": ".local/share/icons/hicolor/512x512/apps/claude-desktop.png",
                   "icon_px": "512",
                   "userdata": "Claude",
-                  "launcher": "script",
-                  "exec_arg": "%u",
-                  # This launcher sends the app's own output to its log rather
-                  # than to the terminal, so a sandbox failure is visible only
-                  # there.
-                  "launcher_log": ".cache/claude-desktop-debian/launcher.log",
-                  "extra_zap": ".cache/claude-desktop-debian",
-                  # Upstream quotes every one of these assignments.
-                  "unrewritten": '"/usr/(lib|bin)/claude-desktop-unofficial',
-                  "wm_class": "",
+                  "launcher": "symlink",
+                  "exec_arg": "%U",
+                  "launcher_log": "",
+                  "extra_zap": "",
+                  "unrewritten": "",
+                  # Chromium derives the class from the app's desktopName, and
+                  # the entry's StartupWMClass names it; an upstream rename of
+                  # either side fails here.
+                  "wm_class": "com.anthropic.Claude",
+                  # The app writes its login item with Exec set to the Electron
+                  # binary's real, versioned Caskroom path, and the cask repoints
+                  # it at the bin symlink on every install.
+                  "autostart": "claude-desktop.desktop",
+                  # Anthropic builds both architectures.
+                  "runners": ["ubuntu-latest", "ubuntu-24.04-arm"],
               },
               {
                   "token": "nextcloud-office-linux",
@@ -196,8 +211,15 @@ jobs:
           if unknown:
               print(f"::error::not an RPM-payload cask: {' '.join(unknown)}")
               sys.exit(1)
+          # `desktop` defaults to `pkg`, and `autostart` to none, so only the
+          # casks that differ have to say so.
           include = [
-              {**{k: v for k, v in c.items() if k != "runners"}, "runner": runner}
+              {
+                  "desktop": c["pkg"],
+                  "autostart": "",
+                  **{k: v for k, v in c.items() if k != "runners"},
+                  "runner": runner,
+              }
               for c in CASKS
               if not wanted or c["token"] in wanted
               for runner in c.get("runners", ["ubuntu-latest"])
@@ -319,7 +341,7 @@ jobs:
       - name: Verify the desktop entry and its rewritten Exec
         run: |
           set -x
-          entry="$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+          entry="$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
           test -f "$entry"
           desktop-file-validate "$entry"
           # Upstream's Exec names a bare command or a /usr path that only the
@@ -334,7 +356,7 @@ jobs:
           test -f "$HOME/${{ matrix.icon }}"
           # Icon=<pkg> resolves by name through the user icon theme, so the
           # basename has to match what the .desktop asks for.
-          grep -qx "Icon=${{ matrix.pkg }}" "$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+          grep -qx "Icon=${{ matrix.pkg }}" "$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
           # Where a size is pinned, the installed PNG must actually be that size:
           # the icon this cask picks out of the payload is the one that fills its
           # canvas, and upstream swapping in a smaller or re-padded file is
@@ -347,9 +369,25 @@ jobs:
       - name: Reinstall to exercise the version-bump path
         run: |
           set -x
+          # A login item as the app writes it, pointing at a Caskroom version
+          # that an upgrade has since removed.
+          autostart="${{ matrix.autostart }}"
+          if [ -n "$autostart" ]; then
+            mkdir -p "$HOME/.config/autostart"
+            printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Claude' \
+              'Exec="/nonexistent/Caskroom/old/claude-desktop" --startup' \
+              'X-GNOME-Autostart-enabled=true' >"$HOME/.config/autostart/$autostart"
+          fi
           brew reinstall --cask "jakobhviid/tap/${{ matrix.token }}"
           grep -qx "Exec=$(brew --prefix)/bin/${{ matrix.pkg }} ${{ matrix.exec_arg }}" \
-            "$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+            "$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
+          if [ -n "$autostart" ]; then
+            cat "$HOME/.config/autostart/$autostart"
+            grep -qx "Exec=\"$(brew --prefix)/bin/${{ matrix.pkg }}\" --startup" \
+              "$HOME/.config/autostart/$autostart"
+            # The zap stanza names this file, and the zap check below expects it
+            # gone, so it stays for that.
+          fi
 
       # Why this is needed and is not cheating: none of these installs ends up
       # with a usable SUID helper. Proton's vendor ships chrome-sandbox 0755, and
@@ -435,7 +473,7 @@ jobs:
           # itself, only a running window can say whether that still holds.
           # xwininfo prints each window's WM_CLASS as ("instance" "class").
           if [ -n "$WM_CLASS" ]; then
-            entry="$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+            entry="$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
             # sed rather than head: under pipefail, head closing the pipe early
             # can fail the step on a SIGPIPE to sort.
             grep -F '("' /tmp/windows.txt | sed 's/^ *//' | sort -u | sed -n '1,20p'
@@ -480,10 +518,13 @@ jobs:
               exit 1
             fi
           }
-          gone "$HOME/.local/share/applications/${{ matrix.pkg }}.desktop"
+          gone "$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
           gone "$HOME/${{ matrix.icon }}"
           # The smoke test above created these, so zap has real data to clear.
           gone "$HOME/.config/${{ matrix.userdata }}"
+          if [ -n "${{ matrix.autostart }}" ]; then
+            gone "$HOME/.config/autostart/${{ matrix.autostart }}"
+          fi
           if [ -n "${{ matrix.extra_zap }}" ]; then
             gone "$HOME/${{ matrix.extra_zap }}"
           fi
