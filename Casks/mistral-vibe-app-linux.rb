@@ -1,6 +1,6 @@
 cask "mistral-vibe-app-linux" do
-  version "1.13.0"
-  sha256 "3fb92d40467dd713677f073db08449796d01ce72a284e090d7cfdec0dc0d512b"
+  version "1.14.0"
+  sha256 "d05110e8c23bebdda05a94f5ffe6a310d9dc9581f3c46bc8df5155e9302f2ab5"
 
   # Why this bucket: it is where Mistral's release pipeline publishes every
   # desktop build, and what the official macOS cask downloads from too. The
