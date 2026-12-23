@@ -44,8 +44,8 @@ launcher entry and icon included — and installs with the same command; run
 | [temper](https://github.com/jakobhviid/temper) | Converge a machine to a declared spec kept in a folder of human-readable files | macOS, Linux (x86_64, arm64) |
 | [verso](https://jakob.hviid.phd/verso/) | Gallery, drive and tray for an Immich photo library (unofficial) | macOS (x86_64, arm64) · Linux (x86_64) |
 | [verso@beta](https://jakob.hviid.phd/verso/) | Gallery, drive and tray for an Immich photo library (unofficial, beta channel) | macOS (x86_64, arm64) · Linux (x86_64) |
-| [vox-nubis](https://github.com/jakobhviid/vox-nubis) | Chat and calls for Nextcloud Talk (unofficial) | Linux (x86_64) |
-| [vox-nubis@beta](https://github.com/jakobhviid/vox-nubis) | Chat and calls for Nextcloud Talk (unofficial, beta channel) | Linux (x86_64) |
+| [vox-nubis](https://github.com/jakobhviid/vox-nubis) | Chat and calls for Nextcloud Talk (unofficial) | Linux (x86_64, arm64) |
+| [vox-nubis@beta](https://github.com/jakobhviid/vox-nubis) | Chat and calls for Nextcloud Talk (unofficial, beta channel) | Linux (x86_64, arm64) |
 <!-- END TOOLS -->
 
 Each tool's own repository (linked above) is the place for its usage docs. Some

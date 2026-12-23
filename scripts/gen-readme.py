@@ -108,11 +108,17 @@ def cask_platforms(src: str) -> str:
 
     # A cask with a part per system (verso) carries a bare `sha256` inside each of
     # its on_macos and on_linux blocks: each names its OS, narrowed by the block's
-    # own `depends_on arch:`; a Mac part without one is a universal app.
+    # own `depends_on arch:`; a Mac part without one is a universal app. A part
+    # built for each architecture (vox-nubis) has an on_arm and an on_intel block
+    # in it instead, each with its own `sha256`.
     if not oses:
         for os_name, block in (("macOS", "on_macos"), ("Linux", "on_linux")):
             part = re.search(rf"^  {block} do\n(.*?)^  end$", src, re.MULTILINE | re.DOTALL)
-            if part and re.search(r'^    sha256\s+"', part.group(1), re.MULTILINE):
+            nested = {ARCH_LABELS[guard] for guard in ARCH_LABELS if part and re.search(
+                rf'^    {guard} do\n(?:(?!^    end$).)*^      sha256\s+"', part.group(1), re.MULTILINE | re.DOTALL)}
+            if nested:
+                oses[os_name] = nested
+            elif part and re.search(r'^    sha256\s+"', part.group(1), re.MULTILINE):
                 archs = {arch for pattern, arch in ((r":x86_64\b", "x86_64"), (r":arm64\b", "arm64"))
                          if re.search(rf"^    depends_on\s+arch:\s+{pattern}", part.group(1), re.MULTILINE)}
                 oses[os_name] = archs or ({"x86_64", "arm64"} if os_name == "macOS" else set())
