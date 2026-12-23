@@ -3,19 +3,25 @@ cask "vox-nubis@beta" do
   # with a version of its own, as Verso's cask has, since a release carries the Mac only when it was built for it.
   on_linux do
     version "1.0.0"
-    sha256 "13affba805d10b29ba30882c6f4f045bd5cdcc477c4e4807b28316667bd153cb"
 
-    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-x86_64.tar.gz"
+    on_arm do
+      sha256 "73fe22d011d655605233b5d75b1ec35a0aa13787c89e78a949309bb9c5c89e00"
 
-    # Why x86_64 and no formula dependencies: it is built in a Fedora 44 toolbox and links the desktop's own
+      url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-aarch64.tar.gz"
+    end
+    on_intel do
+      sha256 "13affba805d10b29ba30882c6f4f045bd5cdcc477c4e4807b28316667bd153cb"
+
+      url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-x86_64.tar.gz"
+    end
+
+    # Why no formula dependencies: it is built in Fedora 44 (x86_64 and aarch64) and links the desktop's own
     # GTK 4 (4.18 at least), libadwaita (1.8 at least), GStreamer and glibc (2.43 at least), as Verso's cask does;
     # Homebrew's own would be a second GTK and GStreamer beside the desktop's, which the program was not built
     # against. bin/vox-nubis is a script that checks the system's glibc and libadwaita first and says why on an
     # older one, as the window binds every symbol as it loads and the loader would stop it unseen; it then runs
     # the window, libexec/vox-nubis. libvpx, whose version differs between distributions, comes with it in
     # libexec/lib/, beside the window that finds it there.
-    depends_on arch: :x86_64
-
     binary "vox-nubis/bin/vox-nubis"
     artifact "vox-nubis/share/applications/dev.hviid.VoxNubis.desktop",
              target: "#{Dir.home}/.local/share/applications/dev.hviid.VoxNubis.desktop"
