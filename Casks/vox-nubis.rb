@@ -2,9 +2,8 @@ cask "vox-nubis" do
   # Why a part for Linux alone: Vox Nubis is released for Linux first. The Mac's disk image comes as an on_macos part
   # with a version of its own, as Verso's cask has, since a release carries the Mac only when it was built for it.
   on_linux do
-    version "0.1.0"
-    # Placeholder until the first stable release is published: its release sets the version and the sha256 here.
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    version "1.0.0"
+    sha256 "13affba805d10b29ba30882c6f4f045bd5cdcc477c4e4807b28316667bd153cb"
 
     url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-x86_64.tar.gz"
 
@@ -93,10 +92,6 @@ cask "vox-nubis" do
     url "https://github.com/jakobhviid/vox-nubis"
     strategy :github_latest
   end
-
-  # Why disabled: no stable release exists yet, so `brew install` says where the betas are rather than fetch nothing.
-  # The first stable release's bump takes this away.
-  disable! date: "2026-12-18", because: "has no stable release yet: the beta channel is jakobhviid/tap/vox-nubis@beta"
 
   conflicts_with cask: "vox-nubis@beta"
 end
