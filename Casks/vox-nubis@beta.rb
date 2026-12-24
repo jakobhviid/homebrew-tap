@@ -1,16 +1,42 @@
 cask "vox-nubis@beta" do
-  # Why a part for Linux alone: Vox Nubis is released for Linux first. The Mac's disk image comes as an on_macos part
-  # with a version of its own, as Verso's cask has, since a release carries the Mac only when it was built for it.
+  # Why one cask for both systems: `brew install --cask jakobhviid/tap/vox-nubis@beta` is the one command on
+  # either. Each part has a version of its own, as a release carries the Mac only when it was built for it.
+  on_macos do
+    version "1.2.0-beta.1"
+    sha256 "f274bf9d1f76550524c379f54499e8a757e26e630ace7bb132ecfa3ca4771e65"
+
+    # The notarized app, for Apple silicon alone.
+    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-#{version}.dmg"
+
+    # Why: the app updates itself (Sparkle, from Vox Nubis's page's signed feed), so `brew upgrade` leaves it be.
+    auto_updates true
+    depends_on arch: :arm64
+    depends_on macos: :tahoe
+
+    app "Vox Nubis.app"
+
+    zap trash: [
+      "~/Library/Containers/dev.hviid.VoxNubis",
+      "~/Library/Group Containers/*.dev.hviid.VoxNubis",
+    ]
+
+    caveats <<~EOS
+      Open Vox Nubis and sign in to your Nextcloud. It updates itself.
+
+      Vox Nubis is an independent, unofficial project, not affiliated with,
+      endorsed by, or sponsored by Nextcloud GmbH.
+    EOS
+  end
   on_linux do
-    version "1.1.0"
+    version "1.2.0-beta.1"
 
     on_arm do
-      sha256 "cea1efcb18c2246b8bc160c73375606bf30ac0afd7d30ccc9a0f53f76e33a00c"
+      sha256 "25ece8d026ee29bf4a31cdb27d26c4bac5d590df540562f72d30610d400e6c76"
 
       url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-aarch64.tar.gz"
     end
     on_intel do
-      sha256 "0b6da43f4fdb3e4b58b9ebb5fc183080c0e2de4f05e6f2996ac6e0b73a47b443"
+      sha256 "1169ba476b1e68c08551e8b05ee716b0aa92f6153ec090592e7b806050978288"
 
       url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version}/vox-nubis-x86_64.tar.gz"
     end
