@@ -6,7 +6,7 @@ cask "vox-nubis@beta" do
     sha256 "9c5b6e8bad55a86de987616d3f29cc126be8394a97b4438370be2cb5c062130c"
 
     # The notarized app, for Apple silicon alone.
-    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}.dmg"
+    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}/vox-nubis-#{version.csv.first}-#{version.csv.second}.dmg"
 
     # Why: the app updates itself (Sparkle, from Vox Nubis's page's signed feed), so `brew upgrade` leaves it be.
     auto_updates true
@@ -37,7 +37,7 @@ cask "vox-nubis@beta" do
 
     sha256 "9329d5f066a20bf8fb25f9791ee7ffbd832bf7cdad2408d674371bf676ac2c24"
 
-    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
+    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
     depends_on arch: :x86_64
 
     # Why no formula dependencies: it is built in Fedora 44 (x86_64) and links the desktop's own
