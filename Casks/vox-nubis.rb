@@ -57,12 +57,21 @@ cask "vox-nubis" do
              target: "#{Dir.home}/.local/share/icons/hicolor/scalable/apps/dev.hviid.VoxNubis.svg"
     artifact "vox-nubis/share/icons/hicolor/symbolic/apps/dev.hviid.VoxNubis-symbolic.svg",
              target: "#{Dir.home}/.local/share/icons/hicolor/symbolic/apps/dev.hviid.VoxNubis-symbolic.svg"
+    # KRunner's plugin and the D-Bus service that starts the search (Plasma's KRunner reads the user's folders;
+    # GNOME's search provider needs a system folder, so the README says how to add it there).
+    artifact "vox-nubis/share/krunner/dbusplugins/dev.hviid.VoxNubis.desktop",
+             target: "#{Dir.home}/.local/share/krunner/dbusplugins/dev.hviid.VoxNubis.desktop"
+    artifact "vox-nubis/share/dbus-1/services/dev.hviid.VoxNubis.service",
+             target: "#{Dir.home}/.local/share/dbus-1/services/dev.hviid.VoxNubis.service"
 
     # Why the prefix's path: the Caskroom's folder is one version's, and goes at the next upgrade.
     preflight_steps do
       inreplace "vox-nubis/share/applications/dev.hviid.VoxNubis.desktop",
                 /^Exec=.*$/,
                 "Exec={{HOMEBREW_PREFIX}}/bin/vox-nubis"
+      inreplace "vox-nubis/share/dbus-1/services/dev.hviid.VoxNubis.service",
+                /^Exec=.*$/,
+                "Exec={{HOMEBREW_PREFIX}}/bin/vox-nubis --search-provider"
     end
 
     postflight_steps do
