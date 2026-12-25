@@ -34,10 +34,10 @@ cask "vox-nubis" do
   end
   on_linux do
     version "2.0.0,202612252007"
-
     sha256 "9329d5f066a20bf8fb25f9791ee7ffbd832bf7cdad2408d674371bf676ac2c24"
 
     url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
+
     depends_on arch: :x86_64
 
     # Why no formula dependencies: it is built in Fedora 44 (x86_64) and links the desktop's own
