@@ -23,6 +23,7 @@ launcher entry and icon included — and installs with the same command; run
 | Tool | What it does | Platforms |
 | --- | --- | --- |
 | [amdl](https://github.com/jakobhviid/amdl) | Maintain a uniform Opus music library: complete tags, cover art, and lyrics | macOS, Linux (x86_64, arm64) |
+| [cera@beta](https://github.com/jakobhviid/cera) | Proton Mail, Calendar and Contacts (unofficial, beta channel) | Linux (x86_64) |
 | [claude-desktop-linux](https://code.claude.com/docs/en/desktop-linux) | Anthropic's Claude desktop client | Linux (x86_64, arm64) |
 | [context-manager](https://github.com/jakobhviid/context-manager) | Share agent skills, personas and context space templates through git registries | macOS, Linux (x86_64, arm64) |
 | [crw](https://github.com/us/crw) | Turn URLs into clean markdown or JSON — scrape, crawl, search, MCP server | macOS, Linux (x86_64, arm64) |
