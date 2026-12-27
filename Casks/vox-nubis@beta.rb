@@ -6,7 +6,7 @@ cask "vox-nubis@beta" do
     sha256 "043fe66138e9e9ed42429ebab5d3e794766dcf04d6fdfb45308ca72c72f58214"
 
     # The notarized app, for Apple silicon alone.
-    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}.dmg"
+    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}/vox-nubis-#{version.csv.first}-#{version.csv.second}.dmg"
 
     # Why: the app updates itself (Sparkle, from Vox Nubis's page's signed feed), so `brew upgrade` leaves it be.
     auto_updates true
@@ -36,7 +36,7 @@ cask "vox-nubis@beta" do
     version "3.0.0,202612270822"
     sha256 "041bebadeb55f6bb849800e777b2611e4e48f06f16b5cbb8fe227f7b521c1a0e"
 
-    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
+    url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
     depends_on arch: :x86_64
 
