@@ -2,11 +2,11 @@ cask "verso@beta" do
   # Why one cask for both systems: `brew install --cask jakobhviid/tap/verso` is the one command on either. Each part
   # has a version of its own, as a release carries the Mac only when it was built for it.
   on_macos do
-    version "1.3.1-beta.1"
-    sha256 "c8201ec146365a229993cbbef75b52c7d29e48e434f023f93f743abd6bf28476"
+    version "1.4.0,202612271151"
+    sha256 "5c8606d9e94941fac9324eb0f303d550bf94a8d7dbf16461a0114159fb766622"
 
     # The notarized universal app, one disk image for Apple silicon and Intel.
-    url "https://github.com/jakobhviid/verso/releases/download/v#{version}/verso-#{version}.dmg"
+    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}-build.#{version.csv.second}/verso-#{version.csv.first}-#{version.csv.second}.dmg"
 
     # Why: the app updates itself (Sparkle, from Verso's page's signed feed), so `brew upgrade` leaves it be.
     auto_updates true
@@ -23,10 +23,10 @@ cask "verso@beta" do
     EOS
   end
   on_linux do
-    version "1.3.1-beta.1"
-    sha256 "a0f01bb354b2e8aea52c7d6f604e89705c54e78d4f6be18bbfdd0d9870b3790e"
+    version "1.4.0,202612271151"
+    sha256 "adfb597792b376c35c95f32af3adf090a43c2fc387a1df5749c4e3bb09f9ccd0"
 
-    url "https://github.com/jakobhviid/verso/releases/download/v#{version}/verso-x86_64.tar.gz"
+    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}-build.#{version.csv.second}/verso-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
     # Why x86_64 and GNOME 49's libraries: it is built in a Fedora 44 toolbox and links the system's GTK 4 (4.18 at
     # least) and libadwaita (1.8 at least). bin/verso is a script that checks the system's libadwaita first and says
@@ -146,7 +146,7 @@ cask "verso@beta" do
       Fedora 43 and newer, Ubuntu 25.10 and 26.04 LTS, Debian 14, Arch and other
       rolling distributions. On an older system (Ubuntu 24.04 and what is built
       on it, Debian 13, Fedora 42) Verso says so when it starts; its Flatpak,
-      verso-x86_64.flatpak on the releases page, runs there, without Verso Drive.
+      on the releases page, runs there, without Verso Drive.
 
       Verso is an independent, unofficial project, not affiliated with the Immich
       project or FUTO.
