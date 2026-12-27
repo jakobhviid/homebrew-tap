@@ -2,8 +2,8 @@ cask "vox-nubis@beta" do
   # Why one cask for both systems: `brew install --cask jakobhviid/tap/vox-nubis@beta` is the one command on
   # either. Each part has a version of its own, as a release carries the Mac only when it was built for it.
   on_macos do
-    version "3.0.0,202612270303"
-    sha256 "a16a886f274c63802c7936137bc6da3e24327bf9ae9a5a95870c83aac2d5d23f"
+    version "3.0.0,202612270822"
+    sha256 "043fe66138e9e9ed42429ebab5d3e794766dcf04d6fdfb45308ca72c72f58214"
 
     # The notarized app, for Apple silicon alone.
     url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}.dmg"
@@ -33,8 +33,8 @@ cask "vox-nubis@beta" do
     EOS
   end
   on_linux do
-    version "3.0.0,202612270303"
-    sha256 "63eba930d699a8016e5c8172e650ccb2cef896dcea56292a659d8e6cc0f45abd"
+    version "3.0.0,202612270822"
+    sha256 "041bebadeb55f6bb849800e777b2611e4e48f06f16b5cbb8fe227f7b521c1a0e"
 
     url "https://github.com/jakobhviid/vox-nubis/releases/download/v#{version.csv.first}-build.#{version.csv.second}/vox-nubis-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
