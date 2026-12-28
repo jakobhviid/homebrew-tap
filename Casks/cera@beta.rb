@@ -1,8 +1,8 @@
 cask "cera@beta" do
   # Why on_linux alone: there is no Mac app yet (ROADMAP.md, M3); its part comes with it, as Vox Nubis's casks have.
   on_linux do
-    version "0.1.0,202612271735"
-    sha256 "cf48b95e9b73be4b710df5504ab12367af52b987da3f5116dd14ea3ce343d8a4"
+    version "0.1.0,202612281919"
+    sha256 "2fc95d5754701fe1bca662c155ef618dcc7303b2357ab8213de804cce7aecfdd"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}-build.#{version.csv.second}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
@@ -18,18 +18,48 @@ cask "cera@beta" do
              target: "#{Dir.home}/.local/share/applications/dev.hviid.Cera.desktop"
     artifact "cera/share/icons/hicolor/scalable/apps/dev.hviid.Cera.svg",
              target: "#{Dir.home}/.local/share/icons/hicolor/scalable/apps/dev.hviid.Cera.svg"
+    # Calendar's and Contacts' own launchers (the overview finds a search for "calendar"), each with its icon.
+    artifact "cera/share/applications/dev.hviid.Cera.Calendar.desktop",
+             target: "#{Dir.home}/.local/share/applications/dev.hviid.Cera.Calendar.desktop"
+    artifact "cera/share/applications/dev.hviid.Cera.Contacts.desktop",
+             target: "#{Dir.home}/.local/share/applications/dev.hviid.Cera.Contacts.desktop"
+    artifact "cera/share/icons/hicolor/scalable/apps/dev.hviid.Cera.Calendar.svg",
+             target: "#{Dir.home}/.local/share/icons/hicolor/scalable/apps/dev.hviid.Cera.Calendar.svg"
+    artifact "cera/share/icons/hicolor/scalable/apps/dev.hviid.Cera.Contacts.svg",
+             target: "#{Dir.home}/.local/share/icons/hicolor/scalable/apps/dev.hviid.Cera.Contacts.svg"
     artifact "cera/share/icons/hicolor/symbolic/apps/dev.hviid.Cera-symbolic.svg",
              target: "#{Dir.home}/.local/share/icons/hicolor/symbolic/apps/dev.hviid.Cera-symbolic.svg"
 
+    # Why the desktop's search needs two files (ARCHITECTURE.md, "Linux"): GNOME Shell reads search providers only from
+    # the data folders of `XDG_DATA_DIRS`, never from ~/.local/share, and Homebrew's prefix is not among them. So the
+    # provider goes in a data folder of Cera's own in the prefix, `share/cera`, and an environment.d file adds that one
+    # folder to `XDG_DATA_DIRS` from the next login, after the system's (so nothing of the system's is shadowed).
+    # Not the prefix's whole `share`: every formula's desktop entries (htop's, btop's) would join the app grid, and
+    # its D-Bus and GSettings files the session. Uninstalling moves both files out again. The provider's D-Bus name is
+    # the running app's own: there is no service file, as a search must not start Cera.
+    artifact "cera/share/gnome-shell/search-providers/dev.hviid.Cera.search-provider.ini",
+             target: "#{HOMEBREW_PREFIX}/share/cera/gnome-shell/search-providers/dev.hviid.Cera.search-provider.ini"
+    artifact "cera/60-cera.conf",
+             target: "#{Dir.home}/.config/environment.d/60-cera.conf"
+
     # Why the prefix's path: the Caskroom's folder is one version's, and goes at the next upgrade. The launcher's
-    # actions (`Exec=cera --calendar`) take it too, each keeping its option.
+    # actions (`Exec=cera --calendar`) take it too, each keeping its option, and the entry's own keeps its `%U` (the
+    # links and files the desktop opens with Cera).
     preflight_steps do
       inreplace "cera/share/applications/dev.hviid.Cera.desktop",
-                /^Exec=cera$/,
-                "Exec={{HOMEBREW_PREFIX}}/bin/cera"
+                /^Exec=cera %U$/,
+                "Exec={{HOMEBREW_PREFIX}}/bin/cera %U"
       inreplace "cera/share/applications/dev.hviid.Cera.desktop",
                 /^Exec=cera --/,
                 "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
+      %w[Calendar Contacts].each do |window|
+        inreplace "cera/share/applications/dev.hviid.Cera.#{window}.desktop",
+                  /^Exec=cera --/,
+                  "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
+      end
+      # systemd's environment.d syntax: the value so far, or the system's default where none is set, then Cera's folder.
+      write_file "cera/60-cera.conf",
+                 "XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:{{HOMEBREW_PREFIX}}/share/cera\n"
     end
 
     postflight_steps do
@@ -77,6 +107,8 @@ cask "cera@beta" do
       newer, Arch and other rolling distributions. Install WebKitGTK 6.0 from
       your distribution if it is missing (webkitgtk6.0 on Fedora,
       libwebkitgtk-6.0-4 on Ubuntu and Debian); Cera says so when it starts.
+
+      Cera's results in GNOME's overview search show from your next login.
 
       Cera is an independent, unofficial project, not affiliated with,
       endorsed by, or sponsored by Proton AG.
