@@ -5,7 +5,7 @@
 class GleanCli < Formula
   desc "Personal media library helper"
   homepage "https://github.com/jakobhviid/homebrew-tap"
-  version "0.42.0"
+  version "0.43.0"
   license "MIT"
 
   livecheck do
@@ -15,25 +15,25 @@ class GleanCli < Formula
   # Prebuilt Linux bottle so `brew install` pours it (no C compiler on an atomic distro). On
   # macOS brew installs the prebuilt binary from its url (nothing is compiled).
   bottle do
-    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.42.0"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "75b2b0ea4a0e06774a9da08bfd5cd746e83ca93431b8fbfdfdf41681b8382e1e"
+    root_url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.43.0"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "4a6e3da4d5224b3a57219e840b553b690a2f23fe8b280fb53b5658516c2a2a59"
   end
 
   on_macos do
     on_arm do
-      url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.42.0/glean-aarch64-apple-darwin.tar.gz"
-      sha256 "134aca4240584a89c58175cec43a22e3c06007f2759783f84366eb179ae15b12"
+      url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.43.0/glean-aarch64-apple-darwin.tar.gz"
+      sha256 "7e9ee0387a6fd380ac28aa1156170cc5836c6f05521c760a9520e2554f86cf23"
     end
     on_intel do
-      url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.42.0/glean-x86_64-apple-darwin.tar.gz"
-      sha256 "abad1abfa8afe0691f32005fe3bacd58c19c5c2cec955c9a8cd8a13190f60585"
+      url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.43.0/glean-x86_64-apple-darwin.tar.gz"
+      sha256 "c1e057806e41ab0a951b9101fd4a020807fa40b3af0ab435112e6fcf7bb82b2a"
     end
   end
 
   # Linux: x86_64 only (a static musl build).
   on_linux do
-    url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.42.0/glean-x86_64-unknown-linux-musl.tar.gz"
-    sha256 "26d15f3832b25ff139e5803eed287c762847a618de249cae07d04d1b409abbdd"
+    url "https://github.com/jakobhviid/homebrew-tap/releases/download/glean-cli-0.43.0/glean-x86_64-unknown-linux-musl.tar.gz"
+    sha256 "8695436f49751dcf8110cd41474f763d63ffc0325dc498fe58ae09beeff2ea3f"
     depends_on arch: :x86_64
   end
 
