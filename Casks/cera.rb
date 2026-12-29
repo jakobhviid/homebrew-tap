@@ -1,8 +1,8 @@
 cask "cera" do
   # Why on_linux alone: there is no Mac app yet (ROADMAP.md, M3); its part comes with it, as Vox Nubis's casks have.
   on_linux do
-    version "2.1.0,202612291326"
-    sha256 "5f6bf038be175fc7b8242e7e69a51f50c6b364c85950e7e1558cca23e6a9f977"
+    version "2.2.0,202612291633"
+    sha256 "2cc44baf56251600573597e633a67536531db3cdc383343ac2b2bffce28183d7"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
