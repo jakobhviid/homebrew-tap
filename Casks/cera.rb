@@ -1,8 +1,8 @@
 cask "cera" do
   # Why on_linux alone: there is no Mac app yet (ROADMAP.md, M3); its part comes with it, as Vox Nubis's casks have.
   on_linux do
-    version "1.1.0,202612282046"
-    sha256 "40986a45b0c571b2969c8044cf5c6dc61c480887357ceb848c237137395e2b6b"
+    version "1.2.0,202612290247"
+    sha256 "071dc4f5ae13c49bbc418718052d75987ebbdac93d0e93d4baca4dead40cb398"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
@@ -29,11 +29,11 @@ cask "cera" do
              target: "#{Dir.home}/.local/share/icons/hicolor/scalable/apps/dev.hviid.Cera.Contacts.svg"
     artifact "cera/share/icons/hicolor/symbolic/apps/dev.hviid.Cera-symbolic.svg",
              target: "#{Dir.home}/.local/share/icons/hicolor/symbolic/apps/dev.hviid.Cera-symbolic.svg"
-
-    # Why the desktop's search needs two files (ARCHITECTURE.md, "Linux"): GNOME Shell reads search providers only from
-    # the data folders of `XDG_DATA_DIRS`, never from ~/.local/share, and Homebrew's prefix is not among them. So the
-    # provider goes in a data folder of Cera's own in the prefix, `share/cera`, and an environment.d file adds that one
-    # folder to `XDG_DATA_DIRS` from the next login, after the system's (so nothing of the system's is shadowed).
+    # Why the desktop's search needs two files (ARCHITECTURE.md, "Linux"): GNOME Shell reads search providers
+    # only from the data folders of `XDG_DATA_DIRS`, never from ~/.local/share, and Homebrew's prefix is not among
+    # them. So the provider goes in a data folder of Cera's own in the prefix, `share/cera`, and an environment.d
+    # file adds that one folder to `XDG_DATA_DIRS` from the next login, after the system's (so nothing of the
+    # system's is shadowed).
     # Not the prefix's whole `share`: every formula's desktop entries (htop's, btop's) would join the app grid, and
     # its D-Bus and GSettings files the session. Uninstalling moves both files out again. The provider's D-Bus name is
     # the running app's own: there is no service file, as a search must not start Cera.
@@ -52,12 +52,14 @@ cask "cera" do
       inreplace "cera/share/applications/dev.hviid.Cera.desktop",
                 /^Exec=cera --/,
                 "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
-      %w[Calendar Contacts].each do |window|
-        inreplace "cera/share/applications/dev.hviid.Cera.#{window}.desktop",
-                  /^Exec=cera --/,
-                  "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
-      end
-      # systemd's environment.d syntax: the value so far, or the system's default where none is set, then Cera's folder.
+      inreplace "cera/share/applications/dev.hviid.Cera.Calendar.desktop",
+                /^Exec=cera --/,
+                "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
+      inreplace "cera/share/applications/dev.hviid.Cera.Contacts.desktop",
+                /^Exec=cera --/,
+                "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
+      # systemd's environment.d syntax: the value so far, or the system's default where none is set, then
+      # Cera's folder.
       write_file "cera/60-cera.conf",
                  "XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:{{HOMEBREW_PREFIX}}/share/cera\n"
     end
@@ -74,6 +76,15 @@ cask "cera" do
           chdir:          "/home/{{user}}/.local/share/icons/hicolor",
           writable_paths: [".local/share/icons/hicolor"],
           writable_base:  :home,
+          must_succeed:   false
+      # Why: Homebrew swaps the files while a running Cera goes on as the old version, for days where the computer
+      # is seldom restarted. The new version asks it to restart, once no message is going out and no event or contact
+      # is being edited, with its windows as they were; one not running is not started. The bus is reached from the
+      # sandbox (`network_access`), and the running app, not this step, starts the new version.
+      run "/bin/sh",
+          args:           ["-c", "{{HOMEBREW_PREFIX}}/bin/cera --restart-for-update"],
+          network_access: true,
+          print_stdout:   true,
           must_succeed:   false
     end
 
@@ -109,6 +120,10 @@ cask "cera" do
       libwebkitgtk-6.0-4 on Ubuntu and Debian); Cera says so when it starts.
 
       Cera's results in GNOME's overview search show from your next login.
+
+      After an upgrade, a running Cera restarts as the new version, with its
+      windows as they were, once no message is going out and no event or
+      contact is being edited.
 
       Cera is an independent, unofficial project, not affiliated with,
       endorsed by, or sponsored by Proton AG.
