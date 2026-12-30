@@ -6,7 +6,7 @@ cask "verso@beta" do
     sha256 "9c8354f503bf02dbc9c5b51c8e1d02072823125d8889aab693af2d9554545066"
 
     # The notarized universal app, one disk image for Apple silicon and Intel.
-    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}-build.#{version.csv.second}/verso-#{version.csv.first}-#{version.csv.second}.dmg"
+    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}/verso-#{version.csv.first}-#{version.csv.second}.dmg"
 
     # Why: the app updates itself (Sparkle, from Verso's page's signed feed), so `brew upgrade` leaves it be.
     auto_updates true
@@ -26,7 +26,7 @@ cask "verso@beta" do
     version "1.4.0,202612281411"
     sha256 "5aef08e3d5d61ef89b6bb87bc10cf8f819febd5dd5647d0993ae09ceb2bc2c14"
 
-    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}-build.#{version.csv.second}/verso-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
+    url "https://github.com/jakobhviid/verso/releases/download/v#{version.csv.first}/verso-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
     # Why x86_64 and GNOME 49's libraries: it is built in a Fedora 44 toolbox and links the system's GTK 4 (4.18 at
     # least) and libadwaita (1.8 at least). bin/verso is a script that checks the system's libadwaita first and says
