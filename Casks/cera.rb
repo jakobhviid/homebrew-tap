@@ -1,8 +1,8 @@
 cask "cera" do
   # Why on_linux alone: there is no Mac app yet (ROADMAP.md, M3); its part comes with it, as Vox Nubis's casks have.
   on_linux do
-    version "2.2.0,202612291633"
-    sha256 "2cc44baf56251600573597e633a67536531db3cdc383343ac2b2bffce28183d7"
+    version "2.3.0,202612300335"
+    sha256 "64b2ff73c2de713a6dfa19579ccae47cf487ccb8a2f67c61f3e304aceecb2d4f"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
@@ -42,13 +42,10 @@ cask "cera" do
     artifact "cera/60-cera.conf",
              target: "#{Dir.home}/.config/environment.d/60-cera.conf"
 
-    # Why the prefix's path: the Caskroom's folder is one version's, and goes at the next upgrade. The launcher's
-    # actions (`Exec=cera --calendar`) take it too, each keeping its option, and the entry's own keeps its `%U` (the
-    # links and files the desktop opens with Cera).
+    # Why the prefix's path: the Caskroom's folder is one version's, and goes at the next upgrade. Every `Exec`
+    # begins `cera --` and keeps its option: the entry's own (`cera --mail %U`, with the links and files the desktop
+    # opens with Cera) and the launcher's actions (`cera --calendar`).
     preflight_steps do
-      inreplace "cera/share/applications/dev.hviid.Cera.desktop",
-                /^Exec=cera %U$/,
-                "Exec={{HOMEBREW_PREFIX}}/bin/cera %U"
       inreplace "cera/share/applications/dev.hviid.Cera.desktop",
                 /^Exec=cera --/,
                 "Exec={{HOMEBREW_PREFIX}}/bin/cera --"
