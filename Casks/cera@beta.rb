@@ -1,8 +1,62 @@
 cask "cera@beta" do
-  # Why on_linux alone: there is no Mac app yet (ROADMAP.md, M3); its part comes with it, as Vox Nubis's casks have.
+  # Why one cask for both systems: `brew install --cask jakobhviid/tap/cera@beta` is the one command on
+  # either. Each part has a version of its own, as a release carries the Mac only when it was built for it.
+  on_macos do
+    version "2.5.0,202612312139"
+    sha256 "e514becfee1f5bf6aaf8724aa448b8ceee17355e6267d09f756dc7b46b2c47e4"
+
+    # The notarized app, for Apple silicon alone.
+    url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}-build.#{version.csv.second}/cera-#{version.csv.first}-#{version.csv.second}-arm64.dmg"
+
+    auto_updates true
+    depends_on arch: :arm64
+    depends_on macos: :tahoe
+
+    app "Cera Mail.app"
+
+    # Why: an upgrade or an uninstall quits a running Cera first, the three apps and then the core last (a core quit
+    # alone makes the apps open it again), so the old version does not run on, and the files are free to be replaced.
+    uninstall quit: [
+      "dev.hviid.Cera",
+      "dev.hviid.Cera.Calendar",
+      "dev.hviid.Cera.Contacts",
+      "dev.hviid.Cera.Core",
+    ]
+
+    # Why these: the apps and the core are sandboxed, so what Cera keeps (the stores, the settings, the logs, the
+    # notification permission) is in their containers, and the socket and the attachments in the App Group's; macOS
+    # makes an (empty) Application Scripts folder for each at the first start. Open at Login's registration goes with
+    # the bundle. A Dev build's (`dev.hviid.Cera.Dev*`) are not named: each name is exact, never `dev.hviid.Cera*`.
+    # The session's Keychain item is not a file, and stays; Keychain Access removes it.
+    zap trash: [
+      "~/Library/Application Scripts/*.dev.hviid.Cera",
+      "~/Library/Application Scripts/dev.hviid.Cera",
+      "~/Library/Application Scripts/dev.hviid.Cera.Calendar",
+      "~/Library/Application Scripts/dev.hviid.Cera.Contacts",
+      "~/Library/Application Scripts/dev.hviid.Cera.Core",
+      "~/Library/Containers/dev.hviid.Cera",
+      "~/Library/Containers/dev.hviid.Cera.Calendar",
+      "~/Library/Containers/dev.hviid.Cera.Contacts",
+      "~/Library/Containers/dev.hviid.Cera.Core",
+      "~/Library/Group Containers/*.dev.hviid.Cera",
+    ]
+
+    caveats <<~EOS
+      Open Cera Mail, Cera Calendar or Cera Contacts and sign in to your Proton
+      account in the browser. Your session is kept in the Mac's keychain, never
+      your password.
+
+      Cera keeps running in the background when its windows are closed, for
+      notifications; Quit Cera in its menu bar item ends it. An upgrade quits a
+      running Cera first.
+
+      Cera is an independent, unofficial project, not affiliated with,
+      endorsed by, or sponsored by Proton AG.
+    EOS
+  end
   on_linux do
-    version "2.4.0,202612301736"
-    sha256 "60b4338a48307a95c10641fcba0604f46953f6f5519a7663093366bd6f30e45f"
+    version "2.5.0,202612312139"
+    sha256 "b973ae00dd3d78ac430aa5e334759626c111157881472c205567109da49966f9"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}-build.#{version.csv.second}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
