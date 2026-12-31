@@ -31,7 +31,7 @@ jobs:
     with:
       kind: proton
       tokens: >-
-        proton-mail-linux proton-meet-linux proton-pass-linux
+        proton-authenticator-linux proton-mail-linux proton-meet-linux proton-pass-linux
       candidate: auto/bump-proton
 
   validate:
@@ -54,7 +54,7 @@ jobs:
     with:
       pipeline: "Proton casks"
       tokens: >-
-        proton-mail-linux proton-meet-linux proton-pass-linux
+        proton-authenticator-linux proton-mail-linux proton-meet-linux proton-pass-linux
       candidate: auto/bump-proton
       sha: ${{ needs.propose.outputs.sha }}
       moved: ${{ needs.propose.outputs.moved }}

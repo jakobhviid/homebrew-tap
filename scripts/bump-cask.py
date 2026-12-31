@@ -97,6 +97,12 @@ CASKS = {
         },
         release_build,
     ),
+    "proton-mail-bridge-linux": (
+        "ProtonMail/proton-bridge",
+        # The "-1" is the RPM release number, which has been 1 on every release
+        # so far. If it moves, the asset is missing and the cask stays put.
+        {None: "protonmail-bridge-{version}-1.x86_64.rpm"},
+    ),
 }
 
 VERSION_RE = re.compile(r'^(?P<pre>  version ")(?P<version>[^"]*)(?P<post>")$', re.MULTILINE)

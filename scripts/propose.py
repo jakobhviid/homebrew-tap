@@ -14,7 +14,7 @@ subject style.
 
 Usage:
     scripts/propose.py github orca-linux
-    scripts/propose.py proton proton-mail-linux proton-meet-linux proton-pass-linux
+    scripts/propose.py proton proton-authenticator-linux proton-mail-linux proton-meet-linux proton-pass-linux
     scripts/propose.py electron mistral-vibe-app-linux
     scripts/propose.py formula crw proton-drive-cli
 """

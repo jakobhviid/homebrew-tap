@@ -97,15 +97,46 @@ jobs:
           #
           # `desktop` is the entry's basename where it is not `pkg`.
           #
+          # `userdata_root` is the directory under $HOME that holds `userdata`,
+          # where it is not .config.
+          #
           # `autostart` names a login item under ~/.config/autostart that the
           # cask repoints at the bin symlink on install. The reinstall step plants
-          # a stale one first and checks that it came out repaired.
+          # a stale one first and checks that it came out repaired, with
+          # `autostart_args`, the arguments the app writes after the command,
+          # left as they were.
           #
           # `runners` defaults to x86_64 alone, which is all most of these
           # vendors build. Each runner becomes its own job, with the token
           # still first in the job name, which is what finish.py attributes a
           # failure by.
           CASKS = [
+              {
+                  "token": "proton-authenticator-linux",
+                  "pkg": "proton-authenticator",
+                  # Upstream ships this 256px PNG in the 256x256@2 directory; the
+                  # cask installs it under its real size.
+                  "icon": ".local/share/icons/hicolor/256x256/apps/proton-authenticator.png",
+                  # Tauri, not Electron: state lives under the app identifier,
+                  # in ~/.local/share rather than ~/.config, with a cookie jar
+                  # in ~/.cache.
+                  "userdata": "me.proton.authenticator",
+                  "userdata_root": ".local/share",
+                  "icon_px": "256",
+                  # A real ELF in /usr/bin rather than a symlink into ../lib, which
+                  # the `symlink` check accepts all the same.
+                  "launcher": "symlink",
+                  # Upstream's Exec passes no field code.
+                  "exec_arg": "",
+                  "launcher_log": "",
+                  "extra_zap": ".cache/me.proton.authenticator",
+                  "unrewritten": "",
+                  # Off: the check reads the X11 class, which GTK capitalises
+                  # (Proton-authenticator), while upstream's StartupWMClass names
+                  # the instance, proton-authenticator. GNOME matches either,
+                  # and the Wayland app_id is proton-authenticator too.
+                  "wm_class": "",
+              },
               {
                   "token": "proton-mail-linux",
                   "pkg": "proton-mail",
@@ -149,6 +180,29 @@ jobs:
                   "wm_class": "",
               },
               {
+                  "token": "proton-mail-bridge-linux",
+                  "pkg": "protonmail-bridge",
+                  "icon": ".local/share/icons/hicolor/scalable/apps/protonmail-bridge.svg",
+                  # Bridge is Go and Qt, not Electron, and keeps its settings in
+                  # a bridge-v3 directory under a shared protonmail parent.
+                  "userdata": "protonmail/bridge-v3",
+                  "icon_px": "",
+                  # The cask links upstream's launcher binary itself, because
+                  # upstream's /usr/bin entry is an absolute symlink.
+                  "launcher": "symlink",
+                  "exec_arg": "",
+                  "launcher_log": "",
+                  "extra_zap": ".local/share/protonmail/bridge-v3",
+                  "unrewritten": "",
+                  # The Qt window's class is Bridge's product name.
+                  "wm_class": "Proton Mail Bridge",
+                  # Bridge turns its login item on by itself at first launch,
+                  # with Exec set to the launcher's versioned Caskroom path, and
+                  # the cask repoints it at the bin symlink on every install.
+                  "autostart": "Proton Mail Bridge.desktop",
+                  "autostart_args": '"--no-window"',
+              },
+              {
                   "token": "claude-desktop-linux",
                   "pkg": "claude-desktop",
                   # Anthropic's reverse-DNS name, which Wayland shells match
@@ -173,6 +227,7 @@ jobs:
                   # binary's real, versioned Caskroom path, and the cask repoints
                   # it at the bin symlink on every install.
                   "autostart": "claude-desktop.desktop",
+                  "autostart_args": "--startup",
                   # Anthropic builds both architectures.
                   "runners": ["ubuntu-latest", "ubuntu-24.04-arm"],
               },
@@ -211,7 +266,8 @@ jobs:
           if unknown:
               print(f"::error::not an RPM-payload cask: {' '.join(unknown)}")
               sys.exit(1)
-          # `desktop` defaults to `pkg`, and `autostart` to none, so only the
+          # `desktop` defaults to `pkg`, `userdata_root` to .config and
+          # `autostart` to none, so only the
           # casks that differ have to say so. The defaults go after the
           # entry's own keys, because GitHub names each job after its matrix
           # values in order and finish.py reads the first one as the token.
@@ -219,7 +275,9 @@ jobs:
               {
                   **{k: v for k, v in c.items() if k != "runners"},
                   "desktop": c.get("desktop", c["pkg"]),
+                  "userdata_root": c.get("userdata_root", ".config"),
                   "autostart": c.get("autostart", ""),
+                  "autostart_args": c.get("autostart_args", ""),
                   "runner": runner,
               }
               for c in CASKS
@@ -260,7 +318,8 @@ jobs:
                      libxtst6 libxss1 libnotify4 libudev1 libsecret-1-0 \
                      libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
                      libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libegl1 libopengl0 \
-                     libpulse0 libwayland-cursor0 libwayland-egl1; do
+                     libpulse0 libwayland-cursor0 libwayland-egl1 \
+                     libwebkit2gtk-4.1-0 libfido2-1 fonts-dejavu-core; do
             if apt-cache show "$pkg" >/dev/null 2>&1; then
               sudo apt-get install -y --no-install-recommends "$pkg" || true
             fi
@@ -269,6 +328,8 @@ jobs:
           # its own Qt but not the system libraries Qt's X11 plugin loads
           # (xcb-cursor and friends) or the EGL, OpenGL and PulseAudio libraries
           # its binaries link. Without them it stops before opening a window.
+          # WebKitGTK is Proton Authenticator's (Tauri) web view, and libfido2
+          # is one of Bridge's link dependencies.
 
       # Why rpm and cpio explicitly: the preflight extracts the payload with
       # `rpm2cpio | cpio`, which is present on any rpm-based distro but not on
@@ -350,7 +411,10 @@ jobs:
           # system package provides — and GNOME's PATH excludes the Homebrew
           # prefix, so an unrewritten entry produces a launcher that silently
           # does nothing.
-          grep -qx "Exec=$(brew --prefix)/bin/${{ matrix.pkg }} ${{ matrix.exec_arg }}" "$entry"
+          # An entry whose upstream passes no field code has nothing after the
+          # command, not a trailing space.
+          exec_arg="${{ matrix.exec_arg }}"
+          grep -qx "Exec=$(brew --prefix)/bin/${{ matrix.pkg }}${exec_arg:+ $exec_arg}" "$entry"
 
       - name: Verify the icon is installed where the entry can find it
         run: |
@@ -369,6 +433,9 @@ jobs:
           fi
 
       - name: Reinstall to exercise the version-bump path
+        env:
+          # Through env, not pasted into the script: Bridge's carry quotes.
+          AUTOSTART_ARGS: ${{ matrix.autostart_args }}
         run: |
           set -x
           # A login item as the app writes it, pointing at a Caskroom version
@@ -376,16 +443,17 @@ jobs:
           autostart="${{ matrix.autostart }}"
           if [ -n "$autostart" ]; then
             mkdir -p "$HOME/.config/autostart"
-            printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Claude' \
-              'Exec="/nonexistent/Caskroom/old/claude-desktop" --startup' \
+            printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=${{ matrix.pkg }}' \
+              "Exec=\"/nonexistent/Caskroom/old/${{ matrix.pkg }}\" $AUTOSTART_ARGS" \
               'X-GNOME-Autostart-enabled=true' >"$HOME/.config/autostart/$autostart"
           fi
           brew reinstall --cask "jakobhviid/tap/${{ matrix.token }}"
-          grep -qx "Exec=$(brew --prefix)/bin/${{ matrix.pkg }} ${{ matrix.exec_arg }}" \
+          exec_arg="${{ matrix.exec_arg }}"
+          grep -qx "Exec=$(brew --prefix)/bin/${{ matrix.pkg }}${exec_arg:+ $exec_arg}" \
             "$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
           if [ -n "$autostart" ]; then
             cat "$HOME/.config/autostart/$autostart"
-            grep -qx "Exec=\"$(brew --prefix)/bin/${{ matrix.pkg }}\" --startup" \
+            grep -qxF "Exec=\"$(brew --prefix)/bin/${{ matrix.pkg }}\" $AUTOSTART_ARGS" \
               "$HOME/.config/autostart/$autostart"
             # The zap stanza names this file, and the zap check below expects it
             # gone, so it stays for that.
@@ -493,14 +561,14 @@ jobs:
       - name: Verify the data directories the zap stanza targets
         run: |
           set -x
-          find "$HOME/.config" "$HOME/.cache" -maxdepth 1 -iname "*${{ matrix.userdata }}*" -printf '%p\n' 2>/dev/null || true
+          find "$HOME/.config" "$HOME/.cache" "$HOME/.local/share" -maxdepth 1 -iname "*${{ matrix.userdata }}*" -printf '%p\n' 2>/dev/null || true
           # Why pin this: Electron derives userData from productName, and the zap
           # stanza depends on the exact spelling. Mail's and Claude's were
           # observed directly; Meet's and Pass's were inferred from the same
           # convention, so this is where that inference is checked instead of
           # trusted. Nextcloud Office is Qt, not Electron, and was observed
           # writing under Euro-Office's name instead of its own.
-          test -d "$HOME/.config/${{ matrix.userdata }}"
+          test -d "$HOME/${{ matrix.userdata_root }}/${{ matrix.userdata }}"
           # A launcher that keeps its log and config backups outside userData:
           # the zap has to reach that directory too.
           if [ -n "${{ matrix.extra_zap }}" ]; then
@@ -523,7 +591,7 @@ jobs:
           gone "$HOME/.local/share/applications/${{ matrix.desktop }}.desktop"
           gone "$HOME/${{ matrix.icon }}"
           # The smoke test above created these, so zap has real data to clear.
-          gone "$HOME/.config/${{ matrix.userdata }}"
+          gone "$HOME/${{ matrix.userdata_root }}/${{ matrix.userdata }}"
           if [ -n "${{ matrix.autostart }}" ]; then
             gone "$HOME/.config/autostart/${{ matrix.autostart }}"
           fi

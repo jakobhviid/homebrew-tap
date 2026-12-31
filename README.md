@@ -38,7 +38,9 @@ launcher entry and icon included — and installs with the same command; run
 | [opencode-provider-manager](https://github.com/jakobhviid/opencode-provider-manager) | Install & manage the opencode-provider-manager plugin for opencode | macOS, Linux (x86_64, arm64) |
 | [orca-linux](https://onorca.dev/) | IDE for orchestrating AI coding agents across terminals and worktrees | Linux (x86_64, arm64) |
 | [paseo-linux](https://paseo.sh/) | Self-hosted control plane for running coding agents from any device | Linux (x86_64) |
+| [proton-authenticator-linux](https://proton.me/authenticator) | Two-factor authentication code generator | Linux (x86_64) |
 | [proton-drive-cli](https://proton.me/drive) | Access Proton Drive end-to-end encrypted cloud storage from the terminal | macOS, Linux (x86_64, arm64) |
+| [proton-mail-bridge-linux](https://proton.me/mail/bridge) | Use Proton Mail with any IMAP/SMTP email client | Linux (x86_64) |
 | [proton-mail-linux](https://proton.me/mail) | Encrypted email client | Linux (x86_64) |
 | [proton-meet-linux](https://proton.me/meet) | End-to-end encrypted video conferencing | Linux (x86_64) |
 | [proton-pass-linux](https://proton.me/pass) | Password manager | Linux (x86_64) |

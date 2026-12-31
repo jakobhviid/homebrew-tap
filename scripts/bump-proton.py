@@ -10,12 +10,16 @@ whole reason this file exists rather than a shared one:
     mail   proton.me/download/mail/linux/version.json
     meet   proton.me/download/meet/linux/version.json
     pass   proton.me/download/PassDesktop/linux/x64/version.json   <- oddball
+    authenticator   proton.me/download/authenticator/linux/version.json
 
 The URLs they hand back are inconsistent too. Mail and Meet put the version in
 the path with a fixed filename ("ProtonMail-desktop-beta.rpm" on every channel,
 Proton's delivery convention — the package metadata is proton-mail-X.Y.Z
-regardless). Pass instead names the file after the package, including an RPM
-release number that can move independently of the version.
+regardless). Pass and Authenticator instead name the file after the package,
+including an RPM release number that can move independently of the version.
+
+Bridge is the exception in the suite: it is released on GitHub, so
+bump-cask.py covers it.
 
 Stable, not EarlyAccess, for all of them. The desktop updaters measure
 themselves against the Stable feed whatever the webapp's Beta-access toggle
@@ -54,6 +58,10 @@ APPS = {
     "proton-pass-linux": (
         "PassDesktop/linux/x64",
         "https://proton.me/download/pass/linux/proton-pass-{version}-1.x86_64.rpm",
+    ),
+    "proton-authenticator-linux": (
+        "authenticator/linux",
+        "https://proton.me/download/authenticator/linux/ProtonAuthenticator-{version}-1.x86_64.rpm",
     ),
 }
 
