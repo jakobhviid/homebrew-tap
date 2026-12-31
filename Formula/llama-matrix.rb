@@ -1,7 +1,7 @@
 class LlamaMatrix < Formula
   desc "Measure llama-swap model memory footprints and generate a co-residency matrix so as many models run concurrently as physically fit - without exceeding VRAM"
   homepage "https://github.com/jakobhviid/llama-matrix"
-  version "2.1.1"
+  version "2.2.0"
   license "MIT"
 
   # Prebuilt bottles so `brew install` pours (no C compiler / Xcode gate):
@@ -9,31 +9,31 @@ class LlamaMatrix < Formula
   # - e.g. a macOS older than the build runner, or arm64 Linux - falls back to
   # the url+install path below.
   bottle do
-    root_url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.1.1"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "a66fd4b39c7b2dbf6b3b14d54ac3184547cf58872109c91001c8a6837f75e4ed"
-    sha256 cellar: :any_skip_relocation, tahoe: "08b8644fd8b73a5ad9414fc9e9711cc012254782d8b8a8823d1fbaee67ece1bb"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "24a2d53656dd54272683cc367875ff623ff86515c5d7ad956fe4a5735d53ba00"
+    root_url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.2.0"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "9f92aa472abd3f6c7bed6bd567cbe6cbedf778e06edc5df8e4a6abb5ba125d5e"
+    sha256 cellar: :any_skip_relocation, tahoe: "b3187a2d63c090c474bde1bc45265ea3d79d92f91805b14bf54387faccca33dd"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "b0c4a12919f7b7dc39351edb1729db781e7ba2f469adffbc32960c1960745fde"
   end
 
   on_macos do
     on_intel do
-      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.1.1/llama-matrix-x86_64-apple-darwin.tar.gz"
-      sha256 "dfe0f1cd01c43483aaf5ff49b8a20784e60ec3223807a3bef67874ca94afad01"
+      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.2.0/llama-matrix-x86_64-apple-darwin.tar.gz"
+      sha256 "60987152d465138dcef8113e9ff43cdf1107a0f7edcb1df7ef41d7fba85b22a5"
     end
     on_arm do
-      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.1.1/llama-matrix-aarch64-apple-darwin.tar.gz"
-      sha256 "f6dec33fc7ba08601ce62dbf0aa9cffd10174a462cb8a4878bb281b20cee3202"
+      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.2.0/llama-matrix-aarch64-apple-darwin.tar.gz"
+      sha256 "fca35c1339146aecc9826bfac69acd03d5e510b67f4a51ecc377ab929e3a4081"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.1.1/llama-matrix-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "fa71ec95649fb46683f4282a2380dead4c69f77517eff19a41891cdb9e5cda3a"
+      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.2.0/llama-matrix-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "0a31b43c910b666871a807b56446d0ae706e175311a96b7a6d2c354236718811"
     end
     on_arm do
-      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.1.1/llama-matrix-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "0c7c95cf109c370fd2b8d32c72e93bc78c6f72e60e5fcd6366833cf954f506eb"
+      url "https://github.com/jakobhviid/llama-matrix/releases/download/v2.2.0/llama-matrix-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "c3f651537d89d5fc3c2c149c622594a9ac1921e72c1ad398610442a240f839ad"
     end
   end
 
