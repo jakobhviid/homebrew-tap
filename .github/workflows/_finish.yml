@@ -33,6 +33,12 @@ on:
       broken:
         type: string
         default: ""
+      known:
+        type: string
+        default: ""
+      fingerprints:
+        type: string
+        default: ""
       propose-result:
         type: string
         required: true
@@ -65,6 +71,8 @@ jobs:
           SHA: ${{ inputs.sha }}
           MOVED: ${{ inputs.moved }}
           BROKEN: ${{ inputs.broken }}
+          KNOWN: ${{ inputs.known }}
+          FINGERPRINTS: ${{ inputs.fingerprints }}
           PROPOSE_RESULT: ${{ inputs.propose-result }}
           VALIDATE_RESULT: ${{ inputs.validate-result }}
         run: python3 scripts/finish.py

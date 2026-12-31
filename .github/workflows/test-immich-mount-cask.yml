@@ -8,12 +8,14 @@ on:
       - ".github/workflows/test-immich-mount-cask.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   pull_request:
     paths:
       - "Casks/immich-mount.rb"
       - ".github/workflows/test-immich-mount-cask.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -39,6 +41,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
+
+      - uses: ./.github/actions/apt-retries
 
       - name: Install the desktop tools the cask's steps call
         run: |

@@ -77,6 +77,14 @@ brew untap jakobhviid/tap         # remove the tap entirely
   package holds back only itself, and gets one GitHub issue (label
   `ci-failure`) that closes itself once it passes again. No open issues means
   everything is current.
+- **A red run is news.** Network trouble is retried with growing pauses
+  (apt mirrors, downloads, upstream feeds and the GitHub API) before it can
+  fail anything, and a release whose files are still uploading is left for
+  the next run instead of failing. A real failure turns its run red once. The
+  next runs leave the issue open but do not retest the identical candidate,
+  so they stay green. It is retested, and red again if still broken, when
+  upstream releases again, when the package or the workflows change, a week
+  later as a reminder, or when the workflow is run by hand.
 - **Formulae are generated, not hand-written.** Each tool's own release CI
   renders its formula and pushes it to `auto/formula-<name>` here, and the gate
   workflow lands it once it installs and passes `brew test`. Bottles are built

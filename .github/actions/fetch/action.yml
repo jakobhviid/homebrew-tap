@@ -1,7 +1,7 @@
 name: Download with retries
 description: >
   Download a formula or cask (and a formula's dependencies) into brew's cache,
-  trying up to three times, so the install step after it reads from the cache.
+  trying up to five times with growing pauses, so the install step after it reads from the cache.
   Only the download is retried: a package that downloads but will not install
   still fails once, at the install step.
 
@@ -27,12 +27,20 @@ runs:
       run: |
         args=(--"$KIND")
         if [ "$KIND" = formula ]; then args+=(--deps); fi
-        for attempt in 1 2 3; do
+        # Growing pauses, about four minutes in all: one retry 10s later rode
+        # out the CDN's 500s, but not a slow mirror or a DNS outage on the
+        # runner, which have lasted a few minutes. A package whose URL is
+        # simply wrong fails the same way each time, so the wait costs only
+        # minutes on a run that was going to fail anyway.
+        pauses=(15 45 90 120)
+        attempts=$(( ${#pauses[@]} + 1 ))
+        for attempt in $(seq 1 "$attempts"); do
           brew fetch "${args[@]}" "$PACKAGE" && exit 0
-          if [ "$attempt" -lt 3 ]; then
-            echo "::warning::Download of $PACKAGE failed (attempt $attempt of 3); retrying in 10s"
-            sleep 10
+          if [ "$attempt" -lt "$attempts" ]; then
+            pause=${pauses[$((attempt - 1))]}
+            echo "::warning::Download of $PACKAGE failed (attempt $attempt of $attempts); retrying in ${pause}s"
+            sleep "$pause"
           fi
         done
-        echo "::error::Download of $PACKAGE failed 3 times"
+        echo "::error::Download of $PACKAGE failed $attempts times"
         exit 1

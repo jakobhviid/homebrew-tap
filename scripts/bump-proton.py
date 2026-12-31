@@ -36,12 +36,12 @@ Usage:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
+
+import net
 
 # cask stem -> (version.json path, url template). The template is checked
 # against what the feed actually returns, so a shape change upstream fails the
@@ -69,15 +69,9 @@ VERSION_RE = re.compile(r'^(?P<pre>  version ")(?P<version>[^"]*)(?P<post>")$', 
 SHA_RE = re.compile(r'^(?P<pre>  sha256 ")(?P<sha>[0-9a-f]{64})(?P<post>")$', re.MULTILINE)
 
 
-def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
-
-
 def latest_stable(feed_path: str) -> tuple[str, str]:
     """Return (version, rpm_url) for the newest Stable release in a feed."""
-    feed = json.loads(get(f"https://proton.me/download/{feed_path}/version.json"))
+    feed = json.loads(net.get(f"https://proton.me/download/{feed_path}/version.json"))
     for release in feed.get("Releases", []):
         if release.get("CategoryName") != "Stable":
             continue
@@ -90,12 +84,7 @@ def latest_stable(feed_path: str) -> tuple[str, str]:
 
 def sha256_of(url: str) -> str:
     """Stream the RPM through sha256 — they are ~100 MB and none is kept."""
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    digest = hashlib.sha256()
-    with urllib.request.urlopen(request, timeout=900) as response:
-        while chunk := response.read(1 << 20):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return net.digests(url, "sha256")[0]
 
 
 def main() -> None:

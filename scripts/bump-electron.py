@@ -33,12 +33,12 @@ Usage:
 from __future__ import annotations
 
 import base64
-import hashlib
 import re
 import sys
 import urllib.parse
-import urllib.request
 from pathlib import Path
+
+import net
 
 # cask stem -> (manifest URL, asset URL template). The template is filled with the
 # manifest's version and checked against the URL its `path` resolves to, so a
@@ -59,12 +59,6 @@ SHA_RE = re.compile(r'^(?P<pre>  sha256 ")(?P<sha>[0-9a-f]{64})(?P<post>")$', re
 FEED_KEY_RE = r"^{key}:\s*['\"]?(?P<value>[^'\"\s]+)['\"]?\s*$"
 
 
-def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
-
-
 def feed_value(feed: str, key: str, manifest: str) -> str:
     match = re.search(FEED_KEY_RE.format(key=key), feed, re.MULTILINE)
     if not match:
@@ -74,7 +68,7 @@ def feed_value(feed: str, key: str, manifest: str) -> str:
 
 def latest(manifest: str) -> tuple[str, str, str]:
     """Return (version, asset_url, sha512_base64) for the build the manifest names."""
-    feed = get(manifest).decode("utf-8")
+    feed = net.get(manifest).decode("utf-8")
     version = feed_value(feed, "version", manifest)
     path = feed_value(feed, "path", manifest)
     sha512 = feed_value(feed, "sha512", manifest)
@@ -84,13 +78,8 @@ def latest(manifest: str) -> tuple[str, str, str]:
 
 def hashes_of(url: str) -> tuple[str, str]:
     """Stream the asset through sha256 and sha512 at once; none of it is kept."""
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    sha256, sha512 = hashlib.sha256(), hashlib.sha512()
-    with urllib.request.urlopen(request, timeout=900) as response:
-        while chunk := response.read(1 << 20):
-            sha256.update(chunk)
-            sha512.update(chunk)
-    return sha256.hexdigest(), base64.b64encode(sha512.digest()).decode("ascii")
+    sha256, sha512 = net.digests(url, "sha256", "sha512")
+    return sha256, base64.b64encode(bytes.fromhex(sha512)).decode("ascii")
 
 
 def main() -> None:

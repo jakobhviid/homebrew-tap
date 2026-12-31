@@ -37,6 +37,8 @@ import json
 import os
 import re
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,10 +46,43 @@ CASK_DIR = ROOT / "Casks"
 
 LABEL = "ci-failure"
 # State carried in the issue body, so a later run can say how long a package has
-# been failing without anything stored outside the issue itself. `covers` lists
-# the casks a pipeline-level issue speaks for, so the freshness check can tell
-# that a cask's lag is already reported.
-MARKER = re.compile(r"<!-- ci-failure first=(\S+) runs=(\d+)(?: covers=(\S+))? -->")
+# been failing without anything stored outside the issue itself:
+#   first   the day it started failing; runs, how many runs in a row since.
+#   covers  the casks a pipeline-level issue speaks for, so the freshness check
+#           can tell that a cask's lag is already reported.
+#   tried   the fingerprint of what failed (see propose.py), so a later run can
+#           tell it would only be testing the same thing again.
+#   told    the last day a failure of this key turned a run red, which is what
+#           emails someone.
+MARKER = re.compile(r"<!-- ci-failure ((?:\w+=\S+ ?)+)-->")
+# A failure already reported goes quiet, but not for ever: a week after the
+# last red run it turns a run red again, as a reminder that it is still open.
+REMIND_DAYS = 7
+
+
+def marker(issue: dict | None) -> dict[str, str]:
+    """The state an issue body carries, as a dict; empty when there is none."""
+    m = MARKER.search((issue or {}).get("body") or "")
+    return dict(field.split("=", 1) for field in m.group(1).split()) if m else {}
+
+
+def told_recently(state: dict[str, str], today: datetime.date) -> bool:
+    try:
+        told = datetime.date.fromisoformat(state["told"])
+    except (KeyError, ValueError):
+        return False
+    return (today - told).days < REMIND_DAYS
+
+
+def already_reported(issue: dict | None, fingerprint: str, today: datetime.date) -> bool:
+    """Whether this exact failure was reported recently enough to stay quiet.
+
+    Only an identical one: a different fingerprint (a new upstream version, a
+    changed cask, a changed workflow) is news, and so is any failure without a
+    fingerprint, which is how every caller other than the bumps reports.
+    """
+    state = marker(issue)
+    return bool(fingerprint) and state.get("tried") == fingerprint and told_recently(state, today)
 
 # source -> (title suffix, what the body calls the run). The bump and audit
 # titles are matched against open issues, so changing one orphans those.
@@ -59,8 +94,33 @@ SOURCES = {
 }
 
 
+# What gh prints when GitHub, or the way to it, failed rather than refused: a
+# 5xx, a rate limit, or a connection that dropped or never came up.
+TRANSIENT_GH = re.compile(
+    r"HTTP (5\d\d|429)|rate limit|timed? ?out|timeout|connection (reset|refused)|"
+    r"\bEOF\b|TLS handshake|no such host|could not resolve|temporary failure",
+    re.IGNORECASE,
+)
+GH_PAUSES = (10, 30, 60, 120)
+
+
 def gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+    """Run gh, riding out GitHub's transient failures.
+
+    Why: this runs at the end of a pipeline that has already done its work, so
+    a GitHub API hiccup here would turn a healthy run red and email someone
+    about nothing. Only what looks transient is retried; anything else (a bad
+    argument, a permission error) fails at once, as before.
+    """
+    for pause in (*GH_PAUSES, None):
+        result = subprocess.run(["gh", *args], capture_output=True, text=True)
+        if result.returncode == 0:
+            return result.stdout
+        if pause is None or not TRANSIENT_GH.search(result.stderr):
+            raise subprocess.CalledProcessError(result.returncode, ["gh", *args], result.stdout, result.stderr)
+        print(f"gh {args[0]}: {result.stderr.strip()}; retrying in {pause}s", file=sys.stderr, flush=True)
+        time.sleep(pause)
+    raise AssertionError("unreachable")
 
 
 def run_url() -> str:
@@ -187,32 +247,54 @@ def open_issues() -> dict[str, dict]:
 def body(
     key: str, source: str, first: str, runs: int, url: str, today: str,
     detail: str = "", covers: list[str] | None = None,
+    tried: str = "", told: str = "", note: str = "",
 ) -> str:
     times = "once" if runs == 1 else f"{runs} runs in a row"
-    marker = f"first={first} runs={runs}" + (f" covers={','.join(covers)}" if covers else "")
+    state = f"first={first} runs={runs}" + (f" covers={','.join(covers)}" if covers else "")
+    state += (f" tried={tried}" if tried else "") + (f" told={told}" if told else "")
     return (
-        f"<!-- ci-failure {marker} -->\n"
+        f"<!-- ci-failure {state} -->\n"
         f"**{key}** has failed its unattended {SOURCES[source][1]} {times}, first on {first}.\n\n"
         + (f"{detail}\n\n" if detail else "")
         + f"Latest failing run: {url} ({today})\n\n"
-        "Releases of every other package carry on. This issue updates itself on each "
+        + (f"{note}\n\n" if note else "")
+        + "Releases of every other package carry on. This issue updates itself on each "
         "failing run and closes on the next run that passes, so there is nothing to do "
         "here unless it stays open.\n"
     )
 
 
+QUIET_NOTE = (
+    "This run found the same failure as the one reported on {told}, so it did not turn red "
+    "and email anyone again. It does when the failure changes (upstream releases again, or "
+    "the package or the workflows change), and as a reminder {days} days after {told}. "
+    "Run the workflow by hand to retest now."
+)
+
+
 def report(
     source: str, failed: list[str], healthy: list[str],
     details: dict[str, str] | None = None, covers: dict[str, list[str]] | None = None,
-) -> None:
+    fingerprints: dict[str, str] | None = None, known: list[str] | None = None,
+) -> list[str]:
+    """Open, update and close issues; return the failures that are news.
+
+    `fingerprints` identifies what each failure was a failure of, and `known`
+    lists packages this run did not retest because the identical candidate is
+    already reported (propose.py). A failure is news, and the caller should
+    turn the run red, unless it is the same one reported within REMIND_DAYS.
+    """
     # A single-cask pipeline is keyed by its cask, so the same key can arrive
     # twice; a failure anywhere outranks a pass.
     failed = list(dict.fromkeys(failed))
-    healthy = [k for k in dict.fromkeys(healthy) if k not in failed]
-    url, today = run_url(), datetime.date.today().isoformat()
+    known = [k for k in dict.fromkeys(known or []) if k not in failed]
+    healthy = [k for k in dict.fromkeys(healthy) if k not in failed and k not in known]
+    url, date = run_url(), datetime.date.today()
+    today = date.isoformat()
     existing = open_issues()
-    details, covers = details or {}, covers or {}
+    details, covers, fingerprints = details or {}, covers or {}, fingerprints or {}
     suffix = SOURCES[source][0]
+    news: list[str] = []
 
     if source == "freshness":
         # A package whose bump or formula check is already reported failing is
@@ -221,9 +303,8 @@ def report(
         for title, issue in existing.items():
             if title.endswith((f": {SOURCES['bump'][0]}", f": {SOURCES['formula'][0]}")):
                 reported.add(title.rsplit(": ", 1)[0])
-                m = MARKER.search(issue["body"] or "")
-                if m and m.group(3):
-                    reported.update(m.group(3).split(","))
+                if covered := marker(issue).get("covers"):
+                    reported.update(covered.split(","))
         for key in [k for k in failed if k in reported]:
             print(f"already reported by its bump: {key}")
         failed = [k for k in failed if k not in reported]
@@ -237,16 +318,45 @@ def report(
     for key in failed:
         title = f"{key}: {suffix}"
         issue = existing.get(title)
+        fingerprint = fingerprints.get(key, "")
         if issue is None:
             gh("issue", "create", "--title", title, "--label", LABEL,
-               "--body", body(key, source, today, 1, url, today, details.get(key, ""), covers.get(key)))
+               "--body", body(key, source, today, 1, url, today, details.get(key, ""), covers.get(key),
+                              tried=fingerprint, told=today))
             print(f"opened: {title}")
+            news.append(key)
             continue
-        m = MARKER.search(issue["body"] or "")
-        first, runs = (m.group(1), int(m.group(2))) if m else (today, 0)
+        state = marker(issue)
+        first, runs = state.get("first", today), int(state.get("runs", 0))
+        if already_reported(issue, fingerprint, date):
+            told = state["told"]
+            note = QUIET_NOTE.format(told=told, days=REMIND_DAYS)
+            print(f"same failure as reported on {told}; quiet: {title}")
+        else:
+            told, note = today, ""
+            news.append(key)
         gh("issue", "edit", str(issue["number"]),
-           "--body", body(key, source, first, runs + 1, url, today, details.get(key, ""), covers.get(key)))
+           "--body", body(key, source, first, runs + 1, url, today, details.get(key, ""), covers.get(key),
+                          tried=fingerprint, told=told, note=note))
         print(f"updated #{issue['number']}: {title}")
+
+    # Not retested, so not a new run of the failure: the count and the latest
+    # failing run stay as they were, and only the note says it was looked at.
+    for key in known:
+        issue = existing.get(f"{key}: {suffix}")
+        if issue is None:
+            continue
+        state = marker(issue)
+        latest = re.search(r"Latest failing run: (\S+) \((\S+)\)", issue.get("body") or "")
+        last_url, last_day = (latest.group(1), latest.group(2)) if latest else (url, today)
+        note = (f"Checked again on {today}: nothing has changed since it failed, so the candidate would be "
+                "identical to the one that failed, and it was not retested. "
+                + QUIET_NOTE.format(told=state.get("told", today), days=REMIND_DAYS))
+        gh("issue", "edit", str(issue["number"]),
+           "--body", body(key, source, state.get("first", today), int(state.get("runs", 1)), last_url, last_day,
+                          details.get(key, ""), covers.get(key), tried=state.get("tried", ""),
+                          told=state.get("told", ""), note=note))
+        print(f"not retested, already reported: {key}")
 
     for key in healthy:
         title = f"{key}: {suffix}"
@@ -254,6 +364,7 @@ def report(
         if issue is not None:
             gh("issue", "close", str(issue["number"]), "--comment", f"Passed in {url}. Closing.")
             print(f"closed #{issue['number']}: {title}")
+    return news
 
 
 def main() -> None:

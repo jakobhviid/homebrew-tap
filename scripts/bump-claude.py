@@ -27,8 +27,9 @@ from __future__ import annotations
 
 import re
 import sys
-import urllib.request
 from pathlib import Path
+
+import net
 
 REPO = "https://downloads.claude.ai/claude-desktop/apt/stable"
 PACKAGE = "claude-desktop"
@@ -52,15 +53,9 @@ def sha_pattern(key: str) -> re.Pattern[str]:
     )
 
 
-def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
-
-
 def packages(arch: str) -> dict[str, dict[str, str]]:
     """The index's claude-desktop entries for one architecture, by version."""
-    text = get(f"{REPO}/dists/stable/main/binary-{arch}/Packages").decode("utf-8")
+    text = net.get(f"{REPO}/dists/stable/main/binary-{arch}/Packages").decode("utf-8")
     found: dict[str, dict[str, str]] = {}
     # Stanzas are separated by blank lines; continuation lines (a leading space)
     # only occur in fields this script does not read.

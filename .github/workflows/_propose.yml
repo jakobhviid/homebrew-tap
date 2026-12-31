@@ -28,16 +28,26 @@ on:
         value: ${{ jobs.propose.outputs.moved }}
       broken:
         value: ${{ jobs.propose.outputs.broken }}
+      # Moved, but identical to a candidate that already failed and is reported,
+      # so not tested again (see scripts/propose.py).
+      known:
+        value: ${{ jobs.propose.outputs.known }}
+      fingerprints:
+        value: ${{ jobs.propose.outputs.fingerprints }}
 
 jobs:
   propose:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Reads the open ci-failure issues, to skip retesting what they report.
+      issues: read
     outputs:
       sha: ${{ steps.push.outputs.sha }}
       moved: ${{ steps.bump.outputs.moved }}
       broken: ${{ steps.bump.outputs.broken }}
+      known: ${{ steps.bump.outputs.known }}
+      fingerprints: ${{ steps.bump.outputs.fingerprints }}
     steps:
       - uses: actions/checkout@v5
 
@@ -45,6 +55,9 @@ jobs:
         id: bump
         env:
           GH_TOKEN: ${{ github.token }}
+          # A run started by hand is someone asking for a retest, so nothing is
+          # skipped as already reported.
+          RETEST_ALL: ${{ github.event_name == 'workflow_dispatch' }}
         run: python3 scripts/propose.py ${{ inputs.kind }} ${{ inputs.tokens }}
 
       # Why before the candidate is tested: the tests pour each formula's bottle

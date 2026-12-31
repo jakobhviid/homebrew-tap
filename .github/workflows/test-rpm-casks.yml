@@ -19,6 +19,7 @@ on:
       - ".github/workflows/test-rpm-casks.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   pull_request:
     paths:
       - "Casks/proton-*-linux.rb"
@@ -27,6 +28,7 @@ on:
       - ".github/workflows/test-rpm-casks.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   workflow_dispatch:
     inputs:
       tokens:
@@ -304,6 +306,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
+
+      - uses: ./.github/actions/apt-retries
 
       - name: Install desktop and Electron runtime dependencies
         run: |

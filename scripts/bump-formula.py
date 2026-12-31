@@ -33,16 +33,15 @@ import gzip
 import hashlib
 import io
 import json
-import os
 import re
 import subprocess
 import sys
 import tarfile
-import time
 import urllib.error
-import urllib.request
 from pathlib import Path
 from string import Template
+
+import net
 
 ROOT = Path(__file__).resolve().parent.parent
 BOTTLES = ROOT / "build" / "bottles"
@@ -53,21 +52,8 @@ PLATFORMS = ("mac_arm", "mac_x64", "lnx_arm", "lnx_x64")
 
 
 def get(url: str) -> bytes:
-    """GitHub's release CDN returns the odd 500; ride those out, not 4xx."""
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    # A token lifts the 60/hour anonymous limit; only the API needs it.
-    if url.startswith("https://api.github.com/") and (token := os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
-        request.add_header("Authorization", f"Bearer {token}")
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(request, timeout=300) as response:
-                return response.read()
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            if isinstance(error, urllib.error.HTTPError) and error.code < 500 or attempt == 3:
-                raise
-            print(f"retrying after: {error}", file=sys.stderr)
-            time.sleep(5 * 2**attempt)
-    raise AssertionError("unreachable")
+    """GitHub's release CDN returns the odd 500; net.get rides those out, not 4xx."""
+    return net.get(url, timeout=300)
 
 
 def checked_version(version: str, name: str) -> str:
@@ -372,7 +358,20 @@ def bump(name: str) -> None:
         return
     print(f"{name}: {have_version} -> {version}", file=sys.stderr)
 
-    urls, linux_x64 = upstream.fetch(version)
+    try:
+        urls, linux_x64 = upstream.fetch(version)
+    except urllib.error.HTTPError as error:
+        if not net.is_missing(error):
+            raise
+        # Why not a failure: a release is published first and its files are
+        # uploaded after, so a bump that lands in between finds the version
+        # but not its files. crw's bump failed twice on exactly that, with
+        # nothing wrong. Stay at the current version and try again next run;
+        # if the files never appear, the freshness check reports the formula
+        # as stuck behind upstream.
+        print(f"{name} stays at {have_version}: {version} is not fully published yet ({error.url}: 404)",
+              file=sys.stderr)
+        return
     if not linux_x64:
         sys.exit(f"error: {name} {version}: no x86_64 Linux binary to bottle")
     sha = build_bottle(name, version, upstream.binary, linux_x64)

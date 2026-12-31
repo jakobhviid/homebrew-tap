@@ -1,0 +1,25 @@
+name: Make apt ride out mirror outages
+description: >
+  Configure apt on the runner to retry each download with a growing pause, so a
+  minute or two of DNS or mirror trouble does not fail the job. Run it before
+  the first apt-get in a job.
+
+runs:
+  using: composite
+  steps:
+    # Why: on 2026-11-11 the runner could not resolve any Ubuntu mirror for about
+    # three minutes, and two bumps failed at `apt-get install desktop-file-utils`
+    # with nothing wrong with either cask. apt retries nothing by default.
+    # Retries::Delay makes the pause grow (1s, 2s, 4s, ...) up to the maximum,
+    # so ten retries cover roughly four minutes. A package that does not exist
+    # still fails at once: retries apply to downloads, not to resolving names.
+    - name: Configure apt retries
+      shell: bash
+      run: |
+        printf '%s\n' \
+          'Acquire::Retries "10";' \
+          'Acquire::Retries::Delay "true";' \
+          'Acquire::Retries::Delay::Maximum "60";' \
+          'Acquire::http::Timeout "30";' \
+          'Acquire::https::Timeout "30";' \
+          | sudo tee /etc/apt/apt.conf.d/80-ci-retries >/dev/null

@@ -32,6 +32,7 @@ jobs:
     uses: ./.github/workflows/_propose.yml
     permissions:
       contents: write
+      issues: read
     with:
       kind: claude
       tokens: >-
@@ -63,5 +64,7 @@ jobs:
       sha: ${{ needs.propose.outputs.sha }}
       moved: ${{ needs.propose.outputs.moved }}
       broken: ${{ needs.propose.outputs.broken }}
+      known: ${{ needs.propose.outputs.known }}
+      fingerprints: ${{ needs.propose.outputs.fingerprints }}
       propose-result: ${{ needs.propose.result }}
       validate-result: ${{ needs.validate.result }}

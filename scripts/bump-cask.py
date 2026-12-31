@@ -27,13 +27,12 @@ Usage:
 
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import re
 import sys
-import urllib.request
 from pathlib import Path
+
+import net
 
 
 def release_build(tag: str) -> str:
@@ -125,18 +124,9 @@ def pinned_sha(src: str, key: str | None) -> str | None:
     return match["sha"] if match else None
 
 
-def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    # A token lifts the 60/hour anonymous limit; the API call works without one.
-    if token := os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
-        request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
-
-
 def latest_release(repo: str) -> tuple[str, dict[str, str | None]]:
     """The newest release's tag, and its assets by name with the sha256 GitHub reports (None where it has none)."""
-    release = json.loads(get(f"https://api.github.com/repos/{repo}/releases/latest"))
+    release = json.loads(net.get(f"https://api.github.com/repos/{repo}/releases/latest"))
     digests = {}
     for asset in release.get("assets", []):
         digest = asset.get("digest") or ""
@@ -146,13 +136,7 @@ def latest_release(repo: str) -> tuple[str, dict[str, str | None]]:
 
 def asset_sha256(repo: str, tag: str, asset: str) -> str:
     """Stream the asset through sha256 without keeping 150 MB around."""
-    url = f"https://github.com/{repo}/releases/download/{tag}/{asset}"
-    request = urllib.request.Request(url, headers={"User-Agent": "jakobhviid-homebrew-tap"})
-    digest = hashlib.sha256()
-    with urllib.request.urlopen(request, timeout=600) as response:
-        while chunk := response.read(1 << 20):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return net.digests(f"https://github.com/{repo}/releases/download/{tag}/{asset}", "sha256", timeout=600)[0]
 
 
 def main() -> None:

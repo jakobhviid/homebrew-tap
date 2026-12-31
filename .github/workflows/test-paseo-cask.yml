@@ -14,12 +14,14 @@ on:
       - ".github/workflows/test-paseo-cask.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   pull_request:
     paths:
       - "Casks/paseo-linux.rb"
       - ".github/workflows/test-paseo-cask.yml"
       - ".github/actions/mount-tap/**"
       - ".github/actions/fetch/**"
+      - ".github/actions/apt-retries/**"
   workflow_dispatch:
   # Why: the scheduled version bump calls this to validate a candidate commit
   # before it is allowed anywhere near main.
@@ -53,6 +55,8 @@ jobs:
           # An empty value keeps actions/checkout's default behaviour, so the
           # push and workflow_dispatch triggers are unaffected.
           ref: ${{ inputs.ref }}
+
+      - uses: ./.github/actions/apt-retries
 
       - name: Install desktop and Electron runtime dependencies
         run: |

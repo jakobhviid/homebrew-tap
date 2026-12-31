@@ -14,11 +14,15 @@ been tested; this decides package by package what it may land:
 * Every package's outcome goes to scripts/report-ci.py, which keeps one issue
   open per broken package and closes it once the package passes.
 
-Exits non-zero when anything failed, so the run shows red as well.
+Exits non-zero when a failure is news, so the run shows red and emails
+someone. A failure identical to one already reported in the last week (by the
+fingerprint propose.py takes) is recorded in its issue but leaves the run green:
+the same email every day is how a real one stops being read. KNOWN lists the
+packages propose.py did not retest for that reason; their issues stay open.
 
 Reads its inputs from the environment (set by .github/workflows/_finish.yml):
-PIPELINE, TOKENS, MOVED, BROKEN, SHA, CANDIDATE, SOURCE, PROPOSE_RESULT,
-VALIDATE_RESULT, plus GH_TOKEN and the usual GITHUB_* variables.
+PIPELINE, TOKENS, MOVED, BROKEN, KNOWN, FINGERPRINTS, SHA, CANDIDATE, SOURCE,
+PROPOSE_RESULT, VALIDATE_RESULT, plus GH_TOKEN and the usual GITHUB_* variables.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +43,20 @@ spec.loader.exec_module(report_ci)
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=ROOT, check=check, capture_output=True, text=True)
+    # Why fetch is retried: it is the one call here that can fail on a network
+    # blip alone, and it runs after the tests have passed, so a failure would
+    # throw away a good result. A push is retried by land(), which has to
+    # rebuild the commit first anyway.
+    tries = 4 if args[0] == "fetch" else 1
+    for attempt in range(1, tries + 1):
+        result = subprocess.run(["git", *args], cwd=ROOT, check=False, capture_output=True, text=True)
+        if result.returncode == 0 or attempt == tries:
+            break
+        print(f"git {args[0]} failed (attempt {attempt}): {result.stderr.strip()}; retrying", file=sys.stderr)
+        time.sleep(15 * attempt)
+    if check and result.returncode != 0:
+        raise subprocess.CalledProcessError(result.returncode, ["git", *args], result.stdout, result.stderr)
+    return result
 
 
 def show(sha: str, path: str) -> str | None:
@@ -111,7 +129,10 @@ def land(sha: str, names: list[str]) -> bool:
         if git("push", "--quiet", "origin", "HEAD:main", check=False).returncode == 0:
             print(f"landed on main: {message(sha, names)}")
             return True
-        print(f"main moved while landing (attempt {attempt}); retrying")
+        # Either main moved (another pipeline landed first) or the push itself
+        # failed; a growing pause covers the second without slowing the first.
+        print(f"push to main failed (attempt {attempt}); retrying")
+        time.sleep(5 * attempt)
     print("::error::could not land on main after 5 attempts")
     return False
 
@@ -126,6 +147,8 @@ def main() -> None:
     env = os.environ
     pipeline = env["PIPELINE"]
     tokens, moved, broken = env["TOKENS"].split(), env.get("MOVED", "").split(), env.get("BROKEN", "").split()
+    known = env.get("KNOWN", "").split()
+    fingerprints = dict(pair.split("=", 1) for pair in env.get("FINGERPRINTS", "").split() if "=" in pair)
     sha, candidate = env.get("SHA", ""), env.get("CANDIDATE", "")
     source = env.get("SOURCE", "bump")
 
@@ -161,11 +184,15 @@ def main() -> None:
 
     # Healthy: what landed, and what never needed to move — it is at upstream's
     # latest on main. The pipeline key too, once its propose ran cleanly.
-    healthy = [pipeline, *landed, *(t for t in tokens if t not in moved and t not in broken)]
+    healthy = [pipeline, *landed, *(t for t in tokens if t not in moved and t not in broken and t not in known)]
     healthy = [k for k in healthy if k not in held]
-    print(f"landed: {' '.join(landed) or '-'}; failed: {' '.join(failed) or '-'}; held: {' '.join(held) or '-'}")
-    report_ci.report(source, failed, healthy, covers=covers)
-    sys.exit(1 if failed else 0)
+    print(f"landed: {' '.join(landed) or '-'}; failed: {' '.join(failed) or '-'}; held: {' '.join(held) or '-'}; "
+          f"not retested: {' '.join(known) or '-'}")
+    news = report_ci.report(source, failed, healthy, covers=covers, fingerprints=fingerprints, known=known)
+    quiet = [k for k in failed if k not in news]
+    if quiet:
+        print(f"::warning::still failing, already reported, not news: {' '.join(quiet)}")
+    sys.exit(1 if news else 0)
 
 
 if __name__ == "__main__":
