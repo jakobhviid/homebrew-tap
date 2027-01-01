@@ -2,8 +2,8 @@ cask "cera@beta" do
   # Why one cask for both systems: `brew install --cask jakobhviid/tap/cera@beta` is the one command on
   # either. Each part has a version of its own, as a release carries the Mac only when it was built for it.
   on_macos do
-    version "2.5.0,202612312139"
-    sha256 "e514becfee1f5bf6aaf8724aa448b8ceee17355e6267d09f756dc7b46b2c47e4"
+    version "2.5.0,202701011923"
+    sha256 "48e88da6ad480910b37e56958c28c72692deffac1a108472285d6071d5df1323"
 
     # The notarized app, for Apple silicon alone.
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}-build.#{version.csv.second}/cera-#{version.csv.first}-#{version.csv.second}-arm64.dmg"
@@ -55,8 +55,8 @@ cask "cera@beta" do
     EOS
   end
   on_linux do
-    version "2.5.0,202612312139"
-    sha256 "b973ae00dd3d78ac430aa5e334759626c111157881472c205567109da49966f9"
+    version "2.5.0,202701011923"
+    sha256 "e1de038caf93fa074b7d22ae25cd45935328eada8ba45ad0666dbb60d849e020"
 
     url "https://github.com/jakobhviid/cera/releases/download/v#{version.csv.first}-build.#{version.csv.second}/cera-#{version.csv.first}-#{version.csv.second}-x86_64.tar.gz"
 
