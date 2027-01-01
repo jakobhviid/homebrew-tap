@@ -1,7 +1,7 @@
 class ContextManager < Formula
   desc "Share agent skills, personas and context space templates through git registries"
   homepage "https://github.com/jakobhviid/context-manager"
-  version "2.0.2"
+  version "2.1.0"
   license "MIT"
 
   # Prebuilt bottles so `brew install` pours (no C compiler / Xcode gate):
@@ -9,31 +9,31 @@ class ContextManager < Formula
   # (a macOS older than the build runner, or arm64 Linux) falls back to
   # the url+install path below.
   bottle do
-    root_url "https://github.com/jakobhviid/context-manager/releases/download/v2.0.2"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "27d4462a43791b5d06c3952776a227baea3e5610d289025989bec4d20f84c4dc"
-    sha256 cellar: :any_skip_relocation, tahoe: "5076701756598a0596d456c7b2480cc3e27ab795e99c74eed0734c32f2d2bee2"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "f2bb03dfa9b324deb4d2dc9234fdcf93758eacb0feed1942e16d2fcd39251a23"
+    root_url "https://github.com/jakobhviid/context-manager/releases/download/v2.1.0"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "522906251f182bf73137b7aecf46bbc19bc729806cdb37342334fa7e3f5f8cf7"
+    sha256 cellar: :any_skip_relocation, tahoe: "44dcc93400fcf3185c5be8b2f9cf4795e856d76497ee4297eeea530d36124337"
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "7740c863a0b42331d8712142a2d02b8765fa8b6d630a66246190e33a57f25a6b"
   end
 
   on_macos do
     on_intel do
-      url "https://github.com/jakobhviid/context-manager/releases/download/v2.0.2/ctmgr-x86_64-apple-darwin.tar.gz"
-      sha256 "5ebf2273321808fc917eadc06f1ffb47c56ea2d7fb382af5cdc926d63bd67cba"
+      url "https://github.com/jakobhviid/context-manager/releases/download/v2.1.0/ctmgr-x86_64-apple-darwin.tar.gz"
+      sha256 "d1c51e68f60233aff91436dd975974ff75c871edeb3d92d9072c628c11633b09"
     end
     on_arm do
-      url "https://github.com/jakobhviid/context-manager/releases/download/v2.0.2/ctmgr-aarch64-apple-darwin.tar.gz"
-      sha256 "74a3f9a3dc8f0e61d08b5d3bfd30466e264d6fd35cc70d10ebc905b83c90a565"
+      url "https://github.com/jakobhviid/context-manager/releases/download/v2.1.0/ctmgr-aarch64-apple-darwin.tar.gz"
+      sha256 "a26be01e95cc6184144e24d20213e00a5efedb9dfab3c984d620a058b481c6e7"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/jakobhviid/context-manager/releases/download/v2.0.2/ctmgr-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "2116bb55f1c321abbbb9d272c8cacf87153b53965fa03c04a102fd38762630dd"
+      url "https://github.com/jakobhviid/context-manager/releases/download/v2.1.0/ctmgr-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "60eb9ce953704a6a6461025c470208771c33d30f550952a93f865d3c3d9a5dcf"
     end
     on_arm do
-      url "https://github.com/jakobhviid/context-manager/releases/download/v2.0.2/ctmgr-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "901892fe9c192615892481ce80d45958c092e9fc993f94b0024e1876a8730dda"
+      url "https://github.com/jakobhviid/context-manager/releases/download/v2.1.0/ctmgr-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "fd859f75561abe28c8f0c96e0f0157bb706db59d1381235de1cf2f1d2a0b0ff6"
     end
   end
 
